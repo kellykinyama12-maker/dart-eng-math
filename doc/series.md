@@ -16,6 +16,163 @@ A **series** is an infinite sum. Programmers meet series in three forms:
 | Generating function | $\sum a_n x^n$ where $a_n$ counts something | counting combinations, solving recurrences |
 | Fourier series | $\sum a_n\cos n\omega t + b_n\sin n\omega t$ | periodic signals: clocks, audio, daily traffic cycles |
 
+## Where power series come from: the intuition
+
+If formulas like $\sum \frac{f^{(n)}(0)}{n!}x^n$ look like magic, this
+section builds them up from scratch, with no prior knowledge of series
+needed. Run [bin/power_series_intuition.dart](../bin/power_series_intuition.dart)
+alongside it to see every number below computed.
+
+### 1. The problem: computers can only add and multiply
+
+A CPU has instructions for `+`, `−`, `×` and `÷`, and nothing for `sin`,
+`exp` or `ln`. So how does `math.sin(1.0)` return 0.8414709848?
+
+Anything built only from `+` and `×` is a **polynomial**:
+$c_0 + c_1x + c_2x^2 + c_3x^3 + \dots$. If we can find a polynomial that
+behaves like $\sin x$, the computer can evaluate it. A power series is the
+recipe for finding that polynomial.
+
+### 2. You already know one: dead reckoning
+
+A car is at position $s_0$, moving at speed $v$, with acceleration $a$.
+Where will it be after a short time $t$?
+
+$$s(t) \approx s_0 + v\,t + \tfrac12 a\,t^2$$
+
+That *is* a power series. You predict the future of a function using only
+what you know **right now**:
+
+| Known now | Term | Improves the guess by accounting for |
+|---|---|---|
+| position $s_0$ | $s_0$ | where you are |
+| speed $v = s'$ | $+\,v\,t$ | which way and how fast you're going |
+| acceleration $a = s''$ | $+\,\tfrac12 a\,t^2$ | how the speed is changing |
+| jerk $j = s'''$ | $+\,\tfrac16 j\,t^3$ | how the acceleration is changing |
+
+Each term is a **correction** to the previous guess. The guess is very good
+for small $t$ and drifts the further ahead you predict. That is exactly how
+a power series behaves. Game engines and GPS do this to extrapolate
+positions between updates.
+
+### 3. The matching game: deriving the coefficients
+
+Suppose $f(x)$ *can* be written as a polynomial with unknown coefficients:
+
+$$f(x) = c_0 + c_1x + c_2x^2 + c_3x^3 + c_4x^4 + \dots$$
+
+We find each $c$ by asking the polynomial to **match $f$ at $x = 0$**:
+same value, same slope, same curvature, and so on. The trick is that
+setting $x = 0$ makes every term containing $x$ vanish.
+
+**Match the value.** Put $x = 0$. Everything except $c_0$ disappears:
+
+$$f(0) = c_0$$
+
+**Match the slope.** Differentiate both sides once (the power rule takes
+each $x^k$ to $k x^{k-1}$):
+
+$$f'(x) = c_1 + 2c_2x + 3c_3x^2 + 4c_4x^3 + \dots$$
+
+Put $x = 0$: $f'(0) = c_1$.
+
+**Match the curvature.** Differentiate again:
+
+$$f''(x) = 2c_2 + 6c_3x + 12c_4x^2 + \dots$$
+
+Put $x = 0$: $f''(0) = 2c_2$, so $c_2 = \frac{f''(0)}{2}$.
+
+**Once more:**
+
+$$f'''(x) = 6c_3 + 24c_4x + \dots \quad\Rightarrow\quad c_3 = \frac{f'''(0)}{6}$$
+
+**Spot the pattern.** The numbers dividing are $1, 1, 2, 6, 24, \dots$.
+Differentiating $x^n$ $n$ times gives $n \cdot (n-1) \cdots 2 \cdot 1 = n!$.
+So in general:
+
+$$\boxed{c_n = \frac{f^{(n)}(0)}{n!}}$$
+
+That's the whole Maclaurin formula: **the $n$-th coefficient is the $n$-th
+derivative at 0, divided by $n!$ to undo the multiplying that
+differentiation did.** `maclaurinSeries` runs exactly this loop:
+differentiate, plug in 0, divide by $n!$, repeat.
+
+A **Taylor series** plays the same game at any other point $a$, using
+powers of $(x - a)$ so that those terms vanish at $x = a$ instead.
+
+### 4. Three worked examples
+
+**$e^x$: the function that is its own derivative.** Every derivative of
+$e^x$ is $e^x$, and $e^0 = 1$. So every $f^{(n)}(0) = 1$ and $c_n = 1/n!$:
+
+$$e^x = 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \frac{x^4}{24} + \dots$$
+
+Add the terms at $x = 1$ and watch them home in on $e = 2.71828\dots$:
+
+| Terms | 1 | 2 | 3 | 4 | 5 | 6 | 10 |
+|---|---|---|---|---|---|---|---|
+| Sum | 1 | 2 | 2.5 | 2.667 | 2.708 | 2.717 | 2.7182815 |
+
+**$\sin x$: derivatives that go round in a cycle.** The derivatives of
+$\sin$ are $\cos, -\sin, -\cos, \sin, \dots$, repeating every four steps.
+At 0 these are $0, 1, 0, -1, 0, 1, 0, -1, \dots$. The zeros remove every
+even power, and the signs alternate:
+
+$$\sin x = x - \frac{x^3}{6} + \frac{x^5}{120} - \frac{x^7}{5040} + \dots$$
+
+At $x = 1$: $1 \to 0.8333 \to 0.841667 \to 0.841468$, against the true
+value $0.841471$. Four terms already give 5 correct digits. A
+`math.sin` implementation is essentially this, after first using symmetry
+to bring $x$ close to 0.
+
+**$\frac{1}{1-x}$: no calculus needed.** Call the answer $S$. Since
+$S = \frac{1}{1-x}$, we have $S - xS = 1$, so $S = 1 + xS$. Now substitute
+that into itself, over and over, like expanding a recursive function call:
+
+$$S = 1 + x(1 + xS) = 1 + x + x^2S = 1 + x + x^2 + x^3 + \dots$$
+
+This is the **geometric series**. Many other series come from it by
+substitution or calculus. Replace $x$ with $-x$ and integrate term by
+term, and you get
+$\ln(1+x) = x - \frac{x^2}{2} + \frac{x^3}{3} - \dots$.
+
+### 5. Why the series sometimes stops working
+
+Try the geometric series at $x = 2$. The true value is
+$\frac{1}{1-2} = -1$, but the sum $1 + 2 + 4 + 8 + \dots$ races off to
+infinity. The series only works for $-1 < x < 1$.
+
+The reason is that the function has a **wall** at $x = 1$, where it
+divides by zero. The series is built from information at $x = 0$, and it
+can only be trusted out to the nearest wall. That distance is the
+**radius of convergence**.
+
+| Function | Nearest trouble | Series works for |
+|---|---|---|
+| $e^x$, $\sin x$, $\cos x$ | none | every $x$ (but needs more terms far from 0) |
+| $\frac{1}{1-x}$ | $x = 1$ | $\lvert x\rvert < 1$ |
+| $\ln(1+x)$ | $x = -1$ | $-1 < x \le 1$ |
+| $\frac{1}{1+x^2}$ | $x = \pm i$, a complex "wall" | $\lvert x\rvert < 1$, even though nothing looks wrong on the real line |
+
+The last row is a surprise that shows why
+[complex numbers](complex-numbers.md) matter: series "see" problems that
+are invisible on the real number line.
+
+### 6. Why it matters for programmers
+
+- **It's how maths libraries work.** Reduce the input to a small range,
+  then evaluate a short polynomial with Horner's rule. That's a handful of
+  multiply-adds, which is fast on any CPU or GPU.
+- **Cheap approximations.** Near 0, $\sin x \approx x$ and
+  $e^x \approx 1 + x$. Games, shaders and embedded code use the first few
+  terms when full precision isn't needed.
+- **Error estimates for free.** The first term you drop is roughly the
+  error you make. Keeping up to $x^3$ in $\sin x$ at $x = 0.1$ means an
+  error near $0.1^5/120 \approx 10^{-7}$.
+- **Understanding other approximations.** Finite differences, ODE
+  steppers such as RK4, Newton's method and the $(1+x)^r \approx 1 + rx$
+  rule of thumb are all "keep the first few terms of a power series".
+
 ## Power series: `PowerSeries`
 
 A power series is an infinite polynomial. A computer keeps the first $n$
