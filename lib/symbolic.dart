@@ -1,5 +1,11 @@
 import 'dart:math' as math;
 
+import 'calculus.dart' show Polynomial;
+import 'laplace.dart' show RationalFunction;
+
+part 'symbolic_integration.dart';
+part 'symbolic_laplace.dart';
+
 const _functions = {'sin', 'cos', 'tan', 'exp', 'ln', 'sqrt', 'tanh', 'abs'};
 
 /// A symbolic mathematical expression: an immutable abstract syntax tree
@@ -122,6 +128,35 @@ sealed class Expr {
     final f = compile([variable]);
     return (x) => f([x]);
   }
+
+  /// Indefinite integral ∫ this d[variable] (without the + C).
+  ///
+  /// Rule-based: linearity, power rule, standard functions of a linear
+  /// argument, the log rule ∫u'/u, substitution ∫f(g)·g', integration by
+  /// parts for polynomial × exp/sin/cos/aˣ/ln, and power reduction for
+  /// sin² and cos². Every result is checked by differentiating it.
+  /// Throws [UnsupportedError] when no rule applies — many integrals, such
+  /// as ∫e^(−x²) dx, have no elementary antiderivative at all.
+  Expr antiderivative(String variable) => _antiderivative(this, variable);
+
+  /// ∫ₐᵇ this d[variable] = F(b) − F(a), using [antiderivative].
+  /// [others] supplies values for any other variables. Only valid when the
+  /// integrand is continuous on [a, b].
+  double definiteIntegral(
+    String variable,
+    num a,
+    num b, [
+    Map<String, num> others = const {},
+  ]) {
+    final f = antiderivative(variable);
+    return f.evaluate({...others, variable: b}) -
+        f.evaluate({...others, variable: a});
+  }
+
+  /// Laplace transform L{f}(s) = ∫₀^∞ f(t)·e^(−st) dt from a table of
+  /// rules (polynomials, e^(at), sin, cos, shifting by e^(at),
+  /// multiplication by tⁿ). Throws [UnsupportedError] outside the table.
+  RationalFunction laplace({String variable = 't'}) => _laplace(this, variable);
 
   Expr _derive(String variable);
   Expr _simplifyOnce();
@@ -360,6 +395,17 @@ final class _Mul extends _Binary {
     }
     if (l is _Neg) return _Neg(_Mul(l.operand, r));
     if (r is _Neg) return _Neg(_Mul(l, r.operand));
+    // Hoist numeric factors to the front: y·(c·x) → c·(y·x), (c·x)·y → c·(x·y)
+    if (l is! _Const) {
+      if (r case _Mul(left: _Const(:final value), right: final rest)) {
+        return _Mul(_Const(value), _Mul(l, rest));
+      }
+      if (r is! _Const) {
+        if (l case _Mul(left: _Const(:final value), right: final rest)) {
+          return _Mul(_Const(value), _Mul(rest, r));
+        }
+      }
+    }
     if (r case _Div(left: _Const(:final value), right: final denominator)) {
       // a·(c/b) = (c·a)/b, so constants can meet and fold: 2x·(0.5/u) → x/u
       return _Div(_Mul(_Const(value), l), denominator);
@@ -406,6 +452,20 @@ final class _Div extends _Binary {
     }
     if (r is _Const && r.isOne) return l;
     if (l == r) return const _Const(1);
+    if (r is _Const && r.value != 0) {
+      // x/−c → −(x/c); x/0.5 → 2x; (a/c₁)/c₂ → a/(c₁c₂); (k·a)/c → (k/c)·a
+      if (r.value < 0) return _Neg(_Div(l, _Const(-r.value)));
+      final inverse = 1 / r.value;
+      if (r.value < 1 && inverse == inverse.roundToDouble()) {
+        return _Mul(_Const(inverse), l);
+      }
+      if (l case _Div(left: final inner, right: _Const(:final value))) {
+        return _Div(inner, _Const(value * r.value));
+      }
+      if (l case _Mul(left: _Const(:final value), right: final rest)) {
+        return _scaled(value / r.value, rest);
+      }
+    }
     if (l is _Neg) return _Neg(_Div(l.operand, r));
     final (c1, rest1) = _coefficient(l);
     final (c2, rest2) = _coefficient(r);
@@ -536,7 +596,9 @@ final class _Neg extends Expr {
   @override
   int get hashCode => Object.hash(_Neg, operand);
   @override
-  String toString() => '-${_wrap(operand, operand._precedence < 3)}';
+  // -(a*b) and -(a/b) print as -a*b and -a/b: they parse back to the same
+  // value, since (-a)*b = -(a*b).
+  String toString() => '-${_wrap(operand, operand._precedence < 2)}';
 }
 
 final class _Fn extends Expr {

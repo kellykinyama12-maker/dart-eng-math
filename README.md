@@ -37,7 +37,9 @@ void main() {
 
 | Module | Highlights | Guide |
 |---|---|---|
-| **Calculus** | symbolic `Expr` (parse, derivative, gradient, Taylor, compile), autodiff `Dual` / `GradNode` (backprop), `Polynomial`, `limit`, `adaptiveSimpson`, `improperIntegral`, `findExtrema` | [calculus](doc/calculus.md) |
+| **Calculus** | symbolic `Expr` (parse, derivative, antiderivative, gradient, Taylor, compile), autodiff `Dual` / `GradNode` (backprop), `Polynomial`, `limit`, `adaptiveSimpson`, `improperIntegral`, `doubleIntegral`, `findExtrema` | [calculus](doc/calculus.md) |
+| Series | `PowerSeries` (Maclaurin, arithmetic, composition), generating functions, `sumSeries`, `fourierSeries` | [series](doc/series.md) |
+| Laplace | `Expr.laplace`, `RationalFunction.inverseLaplace` (partial fractions), `solveLinearOde`, poles and stability, final value | [laplace](doc/laplace.md) |
 | Equations and `Complex` | `quadratic`, `binomial`, `polynomial` (all complex roots) | [equations](doc/equations.md), [complex numbers](doc/complex-numbers.md) |
 | Binomial | `nCr`, `nCrBig`, expansion coefficients, series, distribution, k-of-n reliability | [theory](doc/binomial-theorem.md), [applications](doc/binomial-applications.md) |
 | Linear algebra | vectors, `cosineSimilarity`, `Matrix` (LU solve, det, inverse, pow), `pageRank` | [linear-algebra](doc/linear-algebra.md) |
@@ -63,6 +65,10 @@ dart run dart_eng_math roots 0 1 -6 11 -6     # solve a polynomial
 dart run dart_eng_math diff "x**2*sin(x)"     # symbolic derivative
 dart run dart_eng_math integrate "exp(-x**2)" -inf inf
 dart run dart_eng_math limit "sin(x)/x" 0
+dart run dart_eng_math antiderivative "x*exp(x)"
+dart run dart_eng_math series "sin(x)" 8
+dart run dart_eng_math laplace "t*exp(-t)"
+dart run dart_eng_math ilaplace 1 / 1 3 2     # inverse of 1/(s²+3s+2)
 dart run dart_eng_math stats 12 15 11 230 14  # mean, p50/p95/p99
 dart run dart_eng_math queue 90 100           # M/M/1 latency
 dart run dart_eng_math ncr 100 50             # exact big binomial
@@ -77,6 +83,7 @@ file and `cmd.exe` strips `^` from arguments, so use `**` there.
 ```sh
 dart run example/example.dart       # quick tour
 dart run bin/calculus_example.dart  # derivatives, backprop, limits, integrals
+dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
 dart run bin/cs_examples.dart       # 18 software scenarios
 dart run bin/modules_example.dart   # one scenario per numerical module
 dart run bin/discrete_example.dart  # graphs, logic, Markov, codes, interpolation

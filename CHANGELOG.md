@@ -11,9 +11,21 @@ First public release.
   - Exact `Polynomial` calculus: derivative, integral, definite integral,
     stationary and inflection points.
   - Limits (`limit`, `limitAtInfinity`) with Richardson extrapolation.
-  - Riemann sums, adaptive Simpson, Gauss–Legendre, improper integrals and
-    arc length.
+  - Symbolic integration (`Expr.antiderivative`, `definiteIntegral`):
+    linearity, standard forms, the log rule, substitution, tabular
+    integration by parts and power reduction, with every result verified
+    by differentiation.
+  - Riemann sums, adaptive Simpson, Gauss–Legendre, improper integrals,
+    double integrals and arc length.
   - `findExtrema` and `goldenSectionSearch`.
+- **Series:** `PowerSeries` with Maclaurin series of standard functions,
+  arithmetic, composition, exp/log/pow of series, generating functions,
+  `taylorSeries` / `maclaurinSeries` of expressions, `sumSeries` with
+  Wynn ε acceleration, and `fourierSeries`.
+- **Laplace transforms:** `Expr.laplace` (table with shift and tⁿ rules),
+  `RationalFunction` with exact partial-fraction `inverseLaplace`, poles,
+  stability and the initial/final value theorems, `solveLinearOde`, and
+  numerical forward/inverse (Gaver–Stehfest) transforms.
 - **Solvers:** `linear`, `quadratic`, `binomial` and `polynomial` for
   `f(x) = y`, returning `Complex` roots. `quadratic` uses a
   cancellation-free formula. `polynomial` uses Durand–Kerner, then merges
@@ -48,7 +60,8 @@ First public release.
 - **Interpolation:** lerp and remap, Bézier curves (de Casteljau), CSS
   cubic-bezier easing, Lagrange, natural cubic splines.
 - **Command-line tool:** `dart run dart_eng_math <command>`, including
-  `diff`, `integrate` and `limit`.
+  `diff`, `antiderivative`, `integrate`, `limit`, `series`, `laplace` and
+  `ilaplace`.
 
 ### Fixes compared with the unreleased prototype
 

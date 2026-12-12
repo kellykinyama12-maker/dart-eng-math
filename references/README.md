@@ -17,8 +17,10 @@ licensed for personal use only, so don't republish them.
 **Not downloaded:**
 
 - *Calculus Volume 2*, OpenStax (CC BY-NC-SA 4.0). It covers integration
-  techniques, series and parametric curves. Its direct PDF link is not public,
-  so download it from the
+  techniques, sequences and series (including Taylor and Maclaurin series)
+  and parametric curves, and pairs with [calculus.md](../doc/calculus.md)
+  and [series.md](../doc/series.md). Its direct PDF link is not public, so
+  download it from the
   [book page](https://openstax.org/details/books/calculus-volume-2).
 - *Higher Engineering Mathematics* (John Bird) is a commercial textbook. Get it
   from a library, O'Reilly Learning, or the publisher.

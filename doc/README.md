@@ -14,7 +14,9 @@ comes with a software use case.
 | [Solving equations](equations.md) | Closed-form solvers vs. iterative fixed-point solvers, and where floats bite | [functions.dart](../lib/functions.dart) |
 | [Binomial coefficients](binomial-theorem.md) | `nCr` without overflow, Pascal's triangle as a DP table, lazy infinite series | [binomial.dart](../lib/binomial.dart) |
 | [Binomial applications](binomial-applications.md) | Back-of-envelope estimates, probability of N independent events, k-of-n redundancy | [binomial.dart](../lib/binomial.dart) |
-| **[Calculus](calculus.md)** | **Start here for calculus.** Symbolic vs automatic vs numerical derivatives, backpropagation, Taylor series, limits, integrals, optimisation | [symbolic.dart](../lib/symbolic.dart), [autodiff.dart](../lib/autodiff.dart), [calculus.dart](../lib/calculus.dart) |
+| **[Calculus](calculus.md)** | **Start here for calculus.** Symbolic vs automatic vs numerical derivatives, backpropagation, integration techniques (substitution, by parts), limits, integrals, optimisation | [symbolic.dart](../lib/symbolic.dart), [autodiff.dart](../lib/autodiff.dart), [calculus.dart](../lib/calculus.dart) |
+| [Series](series.md) | Maclaurin and Taylor series, series arithmetic, generating functions for counting, summing infinite series, Fourier series | [series.dart](../lib/series.dart) |
+| [Laplace transforms](laplace.md) | Calculus → algebra, partial fractions, solving ODEs exactly (springs, autoscalers), stability from poles, final value theorem | [laplace.dart](../lib/laplace.dart) |
 | [Derivatives](derivatives.md) | Finite differences, machine epsilon, and why gradient descent needs this | [derivative.dart](../lib/derivative.dart), [first_principle.dart](../lib/first_principle.dart) |
 | [Linear algebra](linear-algebra.md) | Cosine similarity for embeddings, `Matrix` with LU solve, matrix powers, PageRank | [linear_algebra.dart](../lib/linear_algebra.dart) |
 | [Root finding](root-finding.md) | Bisection as binary search, Newton, secant, `lastTrue` for SLO and `git bisect`-style searches | [root_finding.dart](../lib/root_finding.dart) |
@@ -42,6 +44,7 @@ dart run bin/cs_examples.dart        # software scenarios
 dart run bin/modules_example.dart    # one scenario per numerical module
 dart run bin/discrete_example.dart   # graphs, logic, Markov, codes, interpolation
 dart run bin/calculus_example.dart   # symbolic & automatic differentiation, limits, integrals
+dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
 dart run bin/equations_example.dart  # solver API tour
 dart run bin/binomial_example.dart   # coefficient API tour
 dart test

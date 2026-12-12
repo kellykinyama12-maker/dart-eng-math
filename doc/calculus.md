@@ -80,12 +80,12 @@ Trees use structural equality (`==` compares whole subtrees), which is what
 lets rules like `x - x → 0` work. Each pass returns a new immutable tree,
 so expressions are safe to share.
 
-**Why there is no symbolic integration:** differentiation always works,
-because every rule produces a finite answer. Integration doesn't:
+**Integration is harder than differentiation.** Every derivative rule
+produces a finite answer; integration has no such guarantee.
 $\int e^{-x^2}dx$ has no closed form in elementary functions, and deciding
-whether one exists needs heavy machinery (the Risch algorithm). This library
-integrates polynomials exactly (`Polynomial.integral`) and everything else
-numerically.
+in general whether one exists needs heavy machinery (the Risch algorithm).
+`antiderivative` therefore uses a table of techniques (section 4) and
+reports `UnsupportedError` when none applies, rather than guessing.
 
 ### Parsing: a small recursive-descent parser
 
@@ -262,6 +262,49 @@ p.integral();                       // x³ − 2x
 p.definiteIntegral(0, 2);           // 4, exact
 ```
 
+### Symbolic: integration techniques (`Expr.antiderivative`)
+
+```dart
+Expr.parse('x*sin(x)').antiderivative('x');   // sin(x) - x*cos(x)
+Expr.parse('x*exp(x^2)').antiderivative('x'); // 0.5*exp(x^2)
+Expr.parse('sin(x)').definiteIntegral('x', 0, math.pi); // 2
+Expr.parse('exp(x^2)').antiderivative('x');   // throws UnsupportedError
+```
+
+Like `derivative`, it's a recursive function over the syntax tree, but
+each node tries a list of techniques in order and moves on when one doesn't
+fit (returns `null`). This is the classic calculus-course toolbox turned
+into code:
+
+| Technique | Pattern | Example |
+|---|---|---|
+| Linearity | $\int(af + bg) = a\int f + b\int g$ | constants and other variables pass through |
+| Polynomials | expand, then $\int x^n = \frac{x^{n+1}}{n+1}$ | $(2x+1)^5$ |
+| Standard forms of a **linear** argument $u = ax + b$ | $\int f(u)\,dx = F(u)/a$ | $\sin 2x$, $e^{3x+1}$, $\frac{1}{2x+1}$, $\ln x$, $\tan x$, $\sqrt x$, $2^x$ |
+| Log rule | $\int \frac{k\,u'}{u} = k\ln\lvert u\rvert$ | $\frac{x}{x^2+1}$ |
+| **Substitution** | $\int f(g(x))\,g'(x)\,dx = F(g(x))$ | $x e^{x^2}$, $\cos^2 x\sin x$, $\sin x\cos x$ |
+| **Integration by parts** (tabular) | $\int P\,g = PG_1 - P'G_2 + P''G_3 - \dots$ for polynomial $P$ and $g \in \{e^u, \sin u, \cos u, a^u\}$ | $x\sin x$, $x^2e^x$ |
+| By parts with a logarithm | $\int P\ln u = P_1\ln u - \int P_1\frac{u'}{u}$ | $x\ln x$, $x^2\ln(2x+1)$ |
+| Power reduction | $\sin^2u = \frac{1-\cos 2u}{2}$ | $\sin^2 x$, $\cos^2 x$ |
+
+**How substitution is detected:** for a product $A\cdot B$, look at the
+"inner" part $g$ of $A$ (the argument of a function or the base of a
+power). If $B/g'$ is constant, which is checked symbolically and then
+numerically at a few sample points, the integral is
+$\frac{B}{g'}\int A(u)\,du$ with $u = g$.
+
+**Every answer is verified.** Before returning, the result is
+differentiated and compared with the integrand at several points. A wrong
+rule can therefore never return a silently wrong answer; it fails loudly
+instead. The same "check by inverting" idea is a good pattern for any
+algorithm whose output is easy to verify but hard to produce.
+
+`definiteIntegral(v, a, b)` evaluates $F(b) - F(a)$, the fundamental
+theorem of calculus. It is only valid if the integrand is continuous on
+$[a, b]$: $\int_{-1}^{1}\frac{dx}{x}$ via $\ln\lvert x\rvert$ gives a
+meaningless 0. For those, and for anything `antiderivative` can't do, use
+the numerical methods below.
+
 ### Numerical: pick by situation
 
 | Function | Method | Error | Use when |
@@ -273,6 +316,7 @@ p.definiteIntegral(0, 2);           // 4, exact
 | `gaussLegendre(f, a, b, panels:)` | optimal sample points and weights | exact for degree ≤ 9 per panel | smooth functions, few evaluations; never evaluates the endpoints |
 | `improperIntegral(f, a, b)` | maps ±∞ onto a finite range | — | infinite bounds: expected values, tails of distributions |
 | `monteCarloIntegrate` | random sampling | $O(1/\sqrt N)$ | many dimensions |
+| `doubleIntegral(f, x0, x1, yLow, yHigh)` | nested Gauss–Legendre | — | 2D regions whose y-bounds depend on x (discs, triangles) |
 
 **Adaptive Simpson is divide and conquer.** It compares Simpson's rule on
 an interval against the two halves. If they agree, it's done. If not, it
@@ -324,26 +368,40 @@ goldenSectionSearch(latencyMs, 1, 2000);       // best cache size, no derivative
 ## 6. Differential equations: change over time
 
 A differential equation such as $\frac{dy}{dt} = f(t, y)$ describes how a
-state changes, not the state itself. Simulating it means stepping forward in
-time: a game loop, an animation spring, an epidemic or load model, or a
-control loop. The steppers (Euler, RK4, semi-implicit Euler) are in
-[numerical-calculus.md](numerical-calculus.md#differential-equations-simulation-loops).
+state changes, not the state itself. There are two ways to solve one:
+
+- **Step it forward numerically**, as a game loop does. That works for any
+  equation, including nonlinear ones. The steppers (Euler, RK4,
+  semi-implicit Euler) are in
+  [numerical-calculus.md](numerical-calculus.md#differential-equations-simulation-loops).
+- **Solve it exactly** with the Laplace transform, for *linear*
+  equations with constant coefficients (springs, RC circuits, feedback
+  controllers): `solveLinearOde`. See [laplace.md](laplace.md).
+
+## 7. Series
+
+Power series (Maclaurin and Taylor), series arithmetic, generating
+functions, summing infinite series and Fourier series are covered in
+[series.md](series.md).
 
 ## Cheat sheet
 
 | I want to… | Use |
 |---|---|
 | See the formula for a derivative | `Expr.parse(s).derivative('x')` |
+| See the formula for an integral | `Expr.parse(s).antiderivative('x')` |
 | Differentiate my existing code exactly | `derivativeAt` (one input) / `gradientAt` (many inputs) |
 | Differentiate a black box | `centralDifference`, `gradient` |
 | Train a model | `gradientAt` + an update loop, or `gradientDescent` with `grad:` |
-| Approximate a function cheaply near a point | `Expr.taylor` |
+| Approximate a function cheaply near a point | `Expr.taylor`, `maclaurinSeries` ([series.md](series.md)) |
 | Evaluate an expression in a hot loop | `Expr.compile` |
 | Find behaviour at a boundary or at ∞ | `limit`, `limitAtInfinity` |
-| Total from a rate | `adaptiveSimpson`, `trapezoidalSamples`, `Polynomial.definiteIntegral` |
+| Total from a rate | `Expr.definiteIntegral`, `adaptiveSimpson`, `trapezoidalSamples`, `Polynomial.definiteIntegral` |
 | Integrate to infinity | `improperIntegral` |
+| Integrate over a 2D region | `doubleIntegral` |
 | Find maxima and minima | `Polynomial.stationaryPoints`, `findExtrema`, `goldenSectionSearch` |
 | Simulate change over time | `solveOde`, `rk4Step`, `semiImplicitEuler` |
+| Solve a linear ODE exactly | `solveLinearOde` ([laplace.md](laplace.md)) |
 
 From the command line (on Windows use `**`, since `cmd.exe` strips `^`):
 

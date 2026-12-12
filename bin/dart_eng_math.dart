@@ -18,8 +18,13 @@ Commands:
   queue <arrivals> <service>  M/M/1 queue: utilisation, latency, in-flight
   collisions <items> <bits>   Chance of a duplicate among random <bits>-bit IDs
   diff <expr> [var] [order]   Symbolic derivative, e.g. diff "x^2*sin(x)"
+  antiderivative <expr> [var] Symbolic indefinite integral (+ C)
   integrate <expr> <a> <b>    Definite integral; bounds may be inf / -inf
   limit <expr> <a | inf>      Limit as x → a (or → ∞)
+  series <expr> [terms] [at]  Taylor series (Maclaurin when at = 0)
+  laplace <expr>              Laplace transform of f(t), e.g. "t*exp(-t)"
+  ilaplace <num…> / <den…>    Inverse Laplace of N(s)/D(s), coefficients
+                              highest power first, e.g. ilaplace 1 / 1 3 2
 
 Examples:
   dart run dart_eng_math roots 0 1 -6 11 -6
@@ -28,6 +33,8 @@ Examples:
   dart run dart_eng_math diff "1/(1 + exp(-x))"
   dart run dart_eng_math integrate "exp(-x**2)" -inf inf
   dart run dart_eng_math limit "sin(x)/x" 0
+  dart run dart_eng_math series "exp(x)" 6
+  dart run dart_eng_math ilaplace 1 / 1 3 2
 
 Expressions accept ^ or ** for powers. On Windows, dart.bat passes
 arguments through cmd.exe, which strips ^, so use ** there.
@@ -48,6 +55,8 @@ void main(List<String> arguments) {
     _fail('${e.message}');
   } on StateError catch (e) {
     _fail(e.message);
+  } on UnsupportedError catch (e) {
+    _fail('${e.message}');
   } on _UsageError catch (e) {
     _fail(e.message);
   }
@@ -75,6 +84,47 @@ double Function(double) _singleVariable(String source) {
 
 String _run(String command, List<String> args) {
   switch (command) {
+    case 'antiderivative':
+      if (args.isEmpty || args.length > 2) {
+        throw _UsageError('Usage: antiderivative <expr> [variable]');
+      }
+      final e = Expr.parse(args[0]);
+      final variable = args.length > 1
+          ? args[1]
+          : (e.variables.toList()..sort()).firstOrNull ?? 'x';
+      return '${e.antiderivative(variable)} + C';
+    case 'series':
+      if (args.isEmpty || args.length > 3) {
+        throw _UsageError('Usage: series <expr> [terms] [at]');
+      }
+      final e = Expr.parse(args[0]);
+      final vars = e.variables;
+      if (vars.length > 1) throw _UsageError('Use one variable, got $vars');
+      final variable = vars.isEmpty ? 'x' : vars.single;
+      final terms = args.length > 1 ? _integer(args[1]) : 8;
+      final at = args.length > 2 ? _bound(args[2]) : 0.0;
+      return taylorSeries(
+        e,
+        variable,
+        at,
+        terms,
+      ).format(variable: variable, at: at);
+    case 'laplace':
+      _needExactly(args, 1, 'laplace <expr in t>');
+      final e = Expr.parse(args[0]);
+      final vars = e.variables;
+      if (vars.length > 1) throw _UsageError('Use one variable, got $vars');
+      return 'F(s) = ${e.laplace(variable: vars.isEmpty ? 't' : vars.single)}';
+    case 'ilaplace':
+      final slash = args.indexOf('/');
+      if (slash < 1 || slash == args.length - 1) {
+        throw _UsageError('Usage: ilaplace <numerator…> / <denominator…>');
+      }
+      final transform = RationalFunction.fromCoefficients(
+        args.sublist(0, slash).map(_number).toList(),
+        args.sublist(slash + 1).map(_number).toList(),
+      );
+      return 'f(t) = ${transform.inverseLaplace()}';
     case 'diff':
       if (args.isEmpty || args.length > 3) {
         throw _UsageError('Usage: diff <expr> [variable] [order]');

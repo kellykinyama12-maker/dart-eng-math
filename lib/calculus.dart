@@ -415,6 +415,23 @@ double arcLength(RealFunction f, double a, double b, {int panels = 100}) =>
       panels: panels,
     );
 
+/// ∫ₓ₀ˣ¹ ∫_{yLow(x)}^{yHigh(x)} f(x, y) dy dx by nested Gauss–Legendre.
+/// The inner bounds may depend on x, so non-rectangular regions work:
+/// e.g. the unit disc uses yLow = −√(1−x²), yHigh = √(1−x²).
+double doubleIntegral(
+  double Function(double x, double y) f,
+  double x0,
+  double x1,
+  double Function(double x) yLow,
+  double Function(double x) yHigh, {
+  int panels = 20,
+}) => gaussLegendre(
+  (x) => gaussLegendre((y) => f(x, y), yLow(x), yHigh(x), panels: panels),
+  x0,
+  x1,
+  panels: panels,
+);
+
 // ---------------------------------------------------------------------------
 // Optimisation
 // ---------------------------------------------------------------------------

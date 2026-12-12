@@ -62,9 +62,11 @@ class Complex {
 
   @override
   String toString() {
-    if (isReal) return '$real';
+    // -0.0 == 0, so abs() turns a negative zero into 0.0 for display.
+    final re = real == 0 ? real.abs() : real;
+    if (isReal) return '$re';
     final sign = imaginary < 0 ? '-' : '+';
-    return '$real $sign ${imaginary.abs()}i';
+    return '$re $sign ${imaginary.abs()}i';
   }
 }
 
