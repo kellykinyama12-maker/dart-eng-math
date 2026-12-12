@@ -1,6 +1,29 @@
-// Builds the intuition behind power series step by step.
+// Where power series come from — an intuition-first walkthrough.
+//
 // Run with: dart run bin/power_series_intuition.dart
-// Explanations: doc/series.md#where-power-series-come-from-the-intuition
+// Longer write-up: doc/series.md#where-power-series-come-from-the-intuition
+//
+// THE QUESTION
+// A CPU only has instructions for +, −, × and ÷. There is no "sin" circuit.
+// Yet math.sin(1.0) returns 0.8414709848. How?
+//
+// THE ANSWER IN ONE LINE
+// Anything built from + and × alone is a polynomial, c₀ + c₁x + c₂x² + …,
+// so the library finds a polynomial that *behaves like* sin near 0 and
+// evaluates that. A power series is the recipe for finding it:
+//
+//     f(x) = f(0) + f'(0)·x + f''(0)/2!·x² + f'''(0)/3!·x³ + …
+//
+// Each section below builds one piece of that idea and prints the numbers
+// that prove it:
+//
+//   1. You already use power series: dead reckoning (position + speed·t + …).
+//   2. Deriving the formula by "matching" eˣ at 0, one derivative at a time.
+//   3. The same game for sin x, whose derivatives go round in a cycle.
+//   4. Adding terms one by one: the partial sums close in on the answer.
+//   5. Far from 0 you need many more terms, so libraries shrink x first.
+//   6. Why a series can stop working: 1/(1 − x) has a "wall" at x = 1.
+//   7. A free error estimate: the first term you drop ≈ the error you make.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -10,6 +33,23 @@ void section(String title) => print('\n=== $title ===');
 String fixed(num x, [int digits = 7]) => x.toStringAsFixed(digits);
 
 void main() {
+  // ---------------------------------------------------------------------
+  // 1. DEAD RECKONING IS A POWER SERIES
+  //
+  // To guess where a car will be a moment from now, you use what you know
+  // *right now*:
+  //
+  //   s(t) ≈ s₀            where it is        (the value,       f(0))
+  //        + v·t           how fast it moves  (the slope,       f'(0))
+  //        + ½·a·t²        how speed changes  (the curvature,   f''(0))
+  //        + ⅙·j·t³        how that changes   (the jerk,        f'''(0))
+  //
+  // Every term is a correction to the previous guess. The guess is
+  // excellent for small t and drifts as you predict further ahead. That is
+  // exactly the behaviour of every power series: accurate near the point
+  // you expand around, less so far away. GPS and game engines extrapolate
+  // positions between updates this way.
+  // ---------------------------------------------------------------------
   section('1. Dead reckoning is a power series');
   // A car at 10 m, moving at 4 m/s, accelerating at 2 m/s² (and the true
   // motion has a little jerk: s(t) = 10 + 4t + t² + 0.1t³).
@@ -26,6 +66,32 @@ void main() {
   }
   print('Each extra term corrects the guess; all are great for small t.');
 
+  // ---------------------------------------------------------------------
+  // 2. THE MATCHING GAME: DERIVING THE FORMULA
+  //
+  // Assume f can be written as a polynomial with unknown coefficients:
+  //
+  //   f(x)    = c₀ + c₁x + c₂x²  + c₃x³  + c₄x⁴ + …
+  //
+  // Make it match f at x = 0. The trick: putting x = 0 deletes every term
+  // that still contains an x, leaving exactly one coefficient each time.
+  //
+  //   value:     f(0)    = c₀
+  //   slope:     f'(x)   = c₁ + 2c₂x + 3c₃x² + 4c₄x³ + …   → f'(0)   = c₁
+  //   curvature: f''(x)  = 2c₂ + 6c₃x + 12c₄x² + …        → f''(0)  = 2c₂
+  //   next:      f'''(x) = 6c₃ + 24c₄x + …                → f'''(0) = 6c₃
+  //
+  // The divisors 1, 1, 2, 6, 24, … are n!: differentiating xⁿ n times
+  // multiplies by n·(n−1)·…·1. Undo that and you get the whole formula:
+  //
+  //   cₙ = f⁽ⁿ⁾(0) / n!
+  //
+  // For eˣ every derivative is eˣ again and e⁰ = 1, so cₙ = 1/n!:
+  //   eˣ = 1 + x + x²/2 + x³/6 + x⁴/24 + …
+  //
+  // The loop below plays the game literally: differentiate, plug in 0,
+  // divide by n!. The library function maclaurinSeries does the same.
+  // ---------------------------------------------------------------------
   section('2. The matching game for e^x');
   final f = Expr.parse('exp(x)');
   var derivative = f;
@@ -42,6 +108,18 @@ void main() {
   }
   print('maclaurinSeries does exactly this: ${maclaurinSeries(f, 'x', 6)}');
 
+  // ---------------------------------------------------------------------
+  // 3. THE SAME GAME FOR sin x
+  //
+  // The derivatives of sin go round a cycle of four:
+  //   sin → cos → −sin → −cos → sin → …
+  // At 0 they are 0, 1, 0, −1, 0, 1, 0, −1, …
+  //
+  // The zeros remove every even power, and the ±1 make the signs alternate:
+  //   sin x = x − x³/3! + x⁵/5! − x⁷/7! + …
+  //
+  // No memorising needed: the cycle *produces* the formula.
+  // ---------------------------------------------------------------------
   section('3. The matching game for sin x: derivatives go round a cycle');
   derivative = Expr.parse('sin(x)');
   for (var n = 0; n < 8; n++) {
@@ -53,6 +131,15 @@ void main() {
   }
   print('So sin x = ${PowerSeries.sin(8)}');
 
+  // ---------------------------------------------------------------------
+  // 4. WATCHING THE PARTIAL SUMS CLOSE IN
+  //
+  // "Infinite sum" sounds scary, but in practice you add terms until the
+  // answer stops changing. Because n! grows so fast, each term of eˣ or
+  // sin x is much smaller than the one before, so the running total locks
+  // onto the true value quickly: about one more correct digit per term
+  // here. Four terms of sin(1) already give 5 correct digits.
+  // ---------------------------------------------------------------------
   section('4. Watching partial sums close in');
   print('e^1 = ${math.e}');
   final expSums = PowerSeries.exp(10).partialSums(1);
@@ -68,6 +155,18 @@ void main() {
     print('  up to x^$k: ${fixed(sinSums[k])}');
   }
 
+  // ---------------------------------------------------------------------
+  // 5. FAR FROM 0 YOU NEED MORE TERMS
+  //
+  // The series is built from information at x = 0, like dead reckoning
+  // from "now". The further x is from 0, the bigger xⁿ gets, so more terms
+  // are needed before the factorials win.
+  //
+  // Real libraries therefore never sum many terms. They first shrink the
+  // input with an identity (for sin: sin(x + 2π) = sin x, sin(π − x) =
+  // sin x) until x is small, then evaluate a short, fixed polynomial with
+  // Horner's rule: a handful of multiply-adds.
+  // ---------------------------------------------------------------------
   section('5. Far from 0 you need more terms');
   for (final x in [0.5, 2.0, 6.0]) {
     final sums = PowerSeries.sin(30).partialSums(x);
@@ -76,6 +175,24 @@ void main() {
   }
   print('That is why libraries first shrink x (sin(x + 2π) = sin x).');
 
+  // ---------------------------------------------------------------------
+  // 6. WHY A SERIES CAN STOP WORKING: THE "WALL"
+  //
+  // 1/(1 − x) = 1 + x + x² + x³ + … , derived with no calculus at all:
+  // call the answer S. Since S·(1 − x) = 1, we get S = 1 + x·S. Substitute
+  // S into itself again and again, like unrolling a recursive call:
+  //   S = 1 + x(1 + xS) = 1 + x + x²S = 1 + x + x² + x³ + …
+  //
+  // But at x = 2 the true value is 1/(1 − 2) = −1, while 1 + 2 + 4 + 8 + …
+  // shoots off to infinity. The function divides by zero at x = 1, a
+  // "wall". A series built at 0 can only be trusted out to the nearest
+  // wall. That distance is the RADIUS OF CONVERGENCE (here 1):
+  //   |x| < 1 → partial sums settle on the true value
+  //   |x| > 1 → they run away, however many terms you add
+  //
+  // eˣ and sin x have no walls, so their series work for every x (they
+  // just need more terms far away, as section 5 showed).
+  // ---------------------------------------------------------------------
   section('6. 1/(1 − x) = 1 + x + x² + … and its wall at x = 1');
   final geometric = PowerSeries.geometric(30);
   for (final x in [0.5, 0.9, 1.5, 2.0]) {
@@ -89,6 +206,18 @@ void main() {
   print('Inside |x| < 1 the sums settle; outside they run away.');
   print('Estimated radius of convergence: ${geometric.radiusOfConvergence}');
 
+  // ---------------------------------------------------------------------
+  // 7. A FREE ERROR ESTIMATE
+  //
+  // When the terms shrink quickly, the first term you leave out is about
+  // the size of the error you make. Keep sin x ≈ x − x³/6 at x = 0.1, and
+  // the next term, x⁵/120, predicts the error before you compute it.
+  //
+  // This is the same reasoning behind the accuracy of finite differences,
+  // ODE steppers like RK4, Newton's method, and the (1 + x)ʳ ≈ 1 + r·x
+  // rule of thumb: they are all "the first few terms of a power series",
+  // and their error is the first dropped term.
+  // ---------------------------------------------------------------------
   section('7. Error estimate for free: the first dropped term');
   const x = 0.1;
   final approx = x - x * x * x / 6; // sin x up to x³
