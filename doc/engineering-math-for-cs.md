@@ -22,6 +22,7 @@ Related pages: [notation as code](README.md#reading-maths-notation-as-code) ·
 | 6 | `Complex` | [complex-numbers.md](complex-numbers.md) |
 | 7, 8 | `dot`, `cosineSimilarity`, `cross`, `Matrix`, `powerIteration`, `pageRank` | [linear-algebra.md](linear-algebra.md) |
 | 9, 10, 11 | `centralDifference`, `gradientDescent`, `simpson`, `monteCarloIntegrate`, `rk4Step`, `semiImplicitEuler` | [numerical-calculus.md](numerical-calculus.md) |
+| 4, 9, 10 | `Expr` (symbolic derivative, gradient, Taylor), `Dual`/`GradNode` (autodiff), `Polynomial`, `limit`, `adaptiveSimpson`, `improperIntegral`, `findExtrema` | [calculus.md](calculus.md) |
 | 12, 13 | `percentile`, `RunningStats`, `linearRegression`, `poissonCdf`, `normalCdf`, `bayesPosterior`, `mm1Queue` | [statistics.md](statistics.md) |
 | 12 | `MarkovChain` (stationary distribution, hitting times) | [markov-chains.md](markov-chains.md) |
 | 14 | `fft`, `inverseFft`, `dominantFrequency`, `convolve` | [fourier.md](fourier.md) |
@@ -277,7 +278,9 @@ cost/latency trade-offs (finding where $f' = 0$), physics engines
 (velocity = d position / dt), and sensitivity analysis.
 
 Numerical differentiation and its floating-point pitfalls:
-[derivatives.md](derivatives.md).
+[derivatives.md](derivatives.md). Symbolic differentiation, autodiff
+(the chain rule as backpropagation), Taylor series and limits:
+[calculus.md](calculus.md).
 
 ## 10. Integration and numerical integration
 

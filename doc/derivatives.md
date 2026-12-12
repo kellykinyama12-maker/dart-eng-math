@@ -3,6 +3,11 @@
 Sources: [lib/derivative.dart](../lib/derivative.dart),
 [lib/first_principle.dart](../lib/first_principle.dart)
 
+> This page focuses on the definition and on **numerical** derivatives. For
+> symbolic differentiation, automatic differentiation (backpropagation),
+> limits, Taylor series, integrals and optimisation, see
+> **[calculus.md](calculus.md)**.
+
 ## What a derivative is, for programmers
 
 $f'(x)$ is **the rate at which the output changes per unit change in the

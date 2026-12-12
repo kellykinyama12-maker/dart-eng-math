@@ -3,7 +3,9 @@
 /// Import this one file to get every module.
 library;
 
+export 'autodiff.dart';
 export 'binomial.dart';
+export 'calculus.dart';
 export 'codes.dart';
 export 'derivative.dart';
 export 'first_principle.dart';
@@ -18,3 +20,4 @@ export 'number_theory.dart';
 export 'numerical_calculus.dart';
 export 'root_finding.dart';
 export 'statistics.dart';
+export 'symbolic.dart';

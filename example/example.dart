@@ -1,6 +1,10 @@
 import 'package:dart_eng_math/dart_eng_math.dart';
 
 void main() {
+  // Symbolic derivative, and the same derivative by backpropagation.
+  print(Expr.parse('x^2*sin(x)').derivative('x')); // 2*x*sin(x) + x^2*cos(x)
+  print(gradientAt((p) => p[0] * p[1] + p[0].sin(), [2, 3]).gradient);
+
   // All roots of x³ − 6x² + 11x − 6 = 0, as Complex numbers.
   print(polynomial(0, [1, -6, 11, -6])); // [1.0, 2.0, 3.0]
 

@@ -5,13 +5,16 @@ dependencies.
 
 Every module comes with a docs page that explains the maths in programming
 terms (loops, complexity, floating-point pitfalls) and the software problems
-it solves: SLO capacity planning, Raft quorums, flaky CI, A/B tests,
-embedding search, PageRank, game physics, FFT, RSA and more.
+it solves: backpropagation, SLO capacity planning, Raft quorums, flaky CI,
+A/B tests, embedding search, PageRank, game physics, FFT, RSA and more.
 
 ```dart
 import 'package:dart_eng_math/dart_eng_math.dart';
 
 void main() {
+  // Symbolic derivative, and the same derivative by backpropagation.
+  print(Expr.parse('x^2*sin(x)').derivative('x')); // 2*x*sin(x) + x^2*cos(x)
+  print(gradientAt((p) => p[0] * p[1] + p[0].sin(), [2, 3]).gradient);
   // All roots of x³ − 6x² + 11x − 6 = 0, as Complex numbers.
   print(polynomial(0, [1, -6, 11, -6]));                       // [1.0, 2.0, 3.0]
 
@@ -34,6 +37,7 @@ void main() {
 
 | Module | Highlights | Guide |
 |---|---|---|
+| **Calculus** | symbolic `Expr` (parse, derivative, gradient, Taylor, compile), autodiff `Dual` / `GradNode` (backprop), `Polynomial`, `limit`, `adaptiveSimpson`, `improperIntegral`, `findExtrema` | [calculus](doc/calculus.md) |
 | Equations and `Complex` | `quadratic`, `binomial`, `polynomial` (all complex roots) | [equations](doc/equations.md), [complex numbers](doc/complex-numbers.md) |
 | Binomial | `nCr`, `nCrBig`, expansion coefficients, series, distribution, k-of-n reliability | [theory](doc/binomial-theorem.md), [applications](doc/binomial-applications.md) |
 | Linear algebra | vectors, `cosineSimilarity`, `Matrix` (LU solve, det, inverse, pow), `pageRank` | [linear-algebra](doc/linear-algebra.md) |
@@ -56,16 +60,23 @@ Start with the **[docs index](doc/README.md)**, the
 
 ```sh
 dart run dart_eng_math roots 0 1 -6 11 -6     # solve a polynomial
+dart run dart_eng_math diff "x**2*sin(x)"     # symbolic derivative
+dart run dart_eng_math integrate "exp(-x**2)" -inf inf
+dart run dart_eng_math limit "sin(x)/x" 0
 dart run dart_eng_math stats 12 15 11 230 14  # mean, p50/p95/p99
 dart run dart_eng_math queue 90 100           # M/M/1 latency
 dart run dart_eng_math ncr 100 50             # exact big binomial
 dart run dart_eng_math --help
 ```
 
+Expressions accept `^` or `**` for powers. On Windows, `dart` is a batch
+file and `cmd.exe` strips `^` from arguments, so use `**` there.
+
 ## Examples
 
 ```sh
 dart run example/example.dart       # quick tour
+dart run bin/calculus_example.dart  # derivatives, backprop, limits, integrals
 dart run bin/cs_examples.dart       # 18 software scenarios
 dart run bin/modules_example.dart   # one scenario per numerical module
 dart run bin/discrete_example.dart  # graphs, logic, Markov, codes, interpolation

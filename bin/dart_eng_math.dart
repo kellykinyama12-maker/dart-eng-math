@@ -17,11 +17,20 @@ Commands:
   stats <x1> <x2> ...         Mean, std dev, p50/p95/p99, min/max
   queue <arrivals> <service>  M/M/1 queue: utilisation, latency, in-flight
   collisions <items> <bits>   Chance of a duplicate among random <bits>-bit IDs
+  diff <expr> [var] [order]   Symbolic derivative, e.g. diff "x^2*sin(x)"
+  integrate <expr> <a> <b>    Definite integral; bounds may be inf / -inf
+  limit <expr> <a | inf>      Limit as x → a (or → ∞)
 
 Examples:
   dart run dart_eng_math roots 0 1 -6 11 -6
   dart run dart_eng_math stats 12 15 11 230 14 13
   dart run dart_eng_math queue 90 100
+  dart run dart_eng_math diff "1/(1 + exp(-x))"
+  dart run dart_eng_math integrate "exp(-x**2)" -inf inf
+  dart run dart_eng_math limit "sin(x)/x" 0
+
+Expressions accept ^ or ** for powers. On Windows, dart.bat passes
+arguments through cmd.exe, which strips ^, so use ** there.
 ''';
 
 void main(List<String> arguments) {
@@ -34,35 +43,80 @@ void main(List<String> arguments) {
   try {
     stdout.writeln(_run(command, rest));
   } on FormatException catch (e) {
-    _fail('Invalid number: ${e.source}');
+    _fail('${e.message}${e.source == null ? '' : ': ${e.source}'}');
   } on ArgumentError catch (e) {
     _fail('${e.message}');
+  } on StateError catch (e) {
+    _fail(e.message);
   } on _UsageError catch (e) {
     _fail(e.message);
   }
 }
 
+double _bound(String s) => switch (s.toLowerCase()) {
+  'inf' || '+inf' || 'infinity' => double.infinity,
+  '-inf' || '-infinity' => double.negativeInfinity,
+  _ => Expr.parse(s).evaluate(), // allows pi, pi/2, 2e, ...
+};
+
+num _number(String s) =>
+    num.tryParse(s) ?? (throw _UsageError('Invalid number: "$s"'));
+
+int _integer(String s) =>
+    int.tryParse(s) ?? (throw _UsageError('Invalid integer: "$s"'));
+
+double Function(double) _singleVariable(String source) {
+  final e = Expr.parse(source);
+  final vars = e.variables;
+  if (vars.length > 1) throw _UsageError('Use one variable, got $vars');
+  final f = e.toFunction(vars.isEmpty ? 'x' : vars.single);
+  return (x) => f(x);
+}
+
 String _run(String command, List<String> args) {
   switch (command) {
+    case 'diff':
+      if (args.isEmpty || args.length > 3) {
+        throw _UsageError('Usage: diff <expr> [variable] [order]');
+      }
+      final e = Expr.parse(args[0]);
+      final variable = args.length > 1
+          ? args[1]
+          : (e.variables.toList()..sort()).firstOrNull ?? 'x';
+      final order = args.length > 2 ? _integer(args[2]) : 1;
+      return '${e.derivative(variable, order)}';
+    case 'integrate':
+      _needExactly(args, 3, 'integrate <expr> <a> <b>');
+      final f = _singleVariable(args[0]);
+      final a = _bound(args[1]), b = _bound(args[2]);
+      final finite = a.isFinite && b.isFinite;
+      return '${finite ? adaptiveSimpson(f, a, b) : improperIntegral(f, a, b)}';
+    case 'limit':
+      _needExactly(args, 2, 'limit <expr> <a | inf | -inf>');
+      final f = _singleVariable(args[0]);
+      final a = _bound(args[1]);
+      return a.isFinite
+          ? '${limit(f, a)}'
+          : '${limitAtInfinity(f, negative: a < 0)}';
     case 'roots':
       _needAtLeast(args, 3, 'roots <y> <a_n> ... <a_0>');
-      final [y, ...coeffs] = args.map(num.parse).toList();
+      final [y, ...coeffs] = args.map(_number).toList();
       return polynomial(y, coeffs).map((r) => '  $r').join('\n');
     case 'ncr':
       _needExactly(args, 2, 'ncr <n> <k>');
-      return '${nCrBig(int.parse(args[0]), int.parse(args[1]))}';
+      return '${nCrBig(_integer(args[0]), _integer(args[1]))}';
     case 'prime':
       _needExactly(args, 1, 'prime <n>');
-      final n = int.parse(args[0]);
+      final n = _integer(args[0]);
       return isPrime(n)
           ? '$n is prime'
           : '$n is not prime${n > 1 ? ' = ${primeFactors(n).join(' × ')}' : ''}';
     case 'fib':
       _needExactly(args, 1, 'fib <n>');
-      return '${fibonacci(int.parse(args[0]))}';
+      return '${fibonacci(_integer(args[0]))}';
     case 'stats':
       _needAtLeast(args, 1, 'stats <x1> <x2> ...');
-      final xs = args.map(num.parse).toList();
+      final xs = args.map(_number).toList();
       final s = RunningStats()..addAll(xs);
       String f(num v) => v.toStringAsFixed(3);
       return [
@@ -78,8 +132,8 @@ String _run(String command, List<String> args) {
     case 'queue':
       _needExactly(args, 2, 'queue <arrival rate> <service rate>');
       final q = mm1Queue(
-        arrivalRate: double.parse(args[0]),
-        serviceRate: double.parse(args[1]),
+        arrivalRate: _number(args[0]).toDouble(),
+        serviceRate: _number(args[1]).toDouble(),
       );
       String ms(double seconds) => '${(seconds * 1000).toStringAsFixed(1)} ms';
       return [
@@ -92,8 +146,8 @@ String _run(String command, List<String> args) {
     case 'collisions':
       _needExactly(args, 2, 'collisions <items> <bits>');
       final p = collisionProbability(
-        int.parse(args[0]),
-        BigInt.two.pow(int.parse(args[1])).toDouble(),
+        _integer(args[0]),
+        BigInt.two.pow(_integer(args[1])).toDouble(),
       );
       return 'P(at least one duplicate) = ${(p * 100).toStringAsPrecision(4)}%';
     default:

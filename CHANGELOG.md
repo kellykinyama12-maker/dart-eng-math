@@ -2,6 +2,18 @@
 
 First public release.
 
+- **Calculus:**
+  - Symbolic `Expr`: recursive-descent parser, derivatives by rule,
+    simplifier, gradient, Taylor polynomials, compilation to closures.
+  - Automatic differentiation: forward mode (`Dual`, `derivativeAt`,
+    `jacobianAt`) and reverse mode / backpropagation (`GradNode`,
+    `gradientAt`, `hessianAt`).
+  - Exact `Polynomial` calculus: derivative, integral, definite integral,
+    stationary and inflection points.
+  - Limits (`limit`, `limitAtInfinity`) with Richardson extrapolation.
+  - Riemann sums, adaptive Simpson, Gauss–Legendre, improper integrals and
+    arc length.
+  - `findExtrema` and `goldenSectionSearch`.
 - **Solvers:** `linear`, `quadratic`, `binomial` and `polynomial` for
   `f(x) = y`, returning `Complex` roots. `quadratic` uses a
   cancellation-free formula. `polynomial` uses Durand–Kerner, then merges
@@ -35,7 +47,8 @@ First public release.
 - **Codes:** parity, CRC-32, Luhn, Hamming(7,4), Hamming distance.
 - **Interpolation:** lerp and remap, Bézier curves (de Casteljau), CSS
   cubic-bezier easing, Lagrange, natural cubic splines.
-- **Command-line tool:** `dart run dart_eng_math <command>`.
+- **Command-line tool:** `dart run dart_eng_math <command>`, including
+  `diff`, `integrate` and `limit`.
 
 ### Fixes compared with the unreleased prototype
 
