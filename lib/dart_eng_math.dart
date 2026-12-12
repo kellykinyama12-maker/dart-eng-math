@@ -1,0 +1,20 @@
+/// Engineering maths for software developers.
+///
+/// Import this one file to get every module.
+library;
+
+export 'binomial.dart';
+export 'codes.dart';
+export 'derivative.dart';
+export 'first_principle.dart';
+export 'fourier.dart';
+export 'functions.dart';
+export 'graphs.dart';
+export 'interpolation.dart';
+export 'linear_algebra.dart';
+export 'logic.dart';
+export 'markov.dart';
+export 'number_theory.dart';
+export 'numerical_calculus.dart';
+export 'root_finding.dart';
+export 'statistics.dart';

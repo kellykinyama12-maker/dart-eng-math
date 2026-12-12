@@ -1,0 +1,76 @@
+# dart_eng_math — Maths for programmers
+
+This guide explains the maths in the library the way a programmer would: in
+terms of types, loops, complexity, edge cases and floating-point behaviour.
+Every formula is paired with the code that implements it, and every concept
+comes with a software use case.
+
+## Start here
+
+| Page | You'll learn | Code |
+|---|---|---|
+| [Reading maths notation](#reading-maths-notation-as-code) | Σ, ∏, n!, lim… as loops and functions | — |
+| [Complex numbers](complex-numbers.md) | A 2-field value type that rotates, powers FFTs and signals "no solution" | `Complex` in [functions.dart](../lib/functions.dart) |
+| [Solving equations](equations.md) | Closed-form solvers vs. iterative fixed-point solvers, and where floats bite | [functions.dart](../lib/functions.dart) |
+| [Binomial coefficients](binomial-theorem.md) | `nCr` without overflow, Pascal's triangle as a DP table, lazy infinite series | [binomial.dart](../lib/binomial.dart) |
+| [Binomial applications](binomial-applications.md) | Back-of-envelope estimates, probability of N independent events, k-of-n redundancy | [binomial.dart](../lib/binomial.dart) |
+| [Derivatives](derivatives.md) | Finite differences, machine epsilon, and why gradient descent needs this | [derivative.dart](../lib/derivative.dart), [first_principle.dart](../lib/first_principle.dart) |
+| [Linear algebra](linear-algebra.md) | Cosine similarity for embeddings, `Matrix` with LU solve, matrix powers, PageRank | [linear_algebra.dart](../lib/linear_algebra.dart) |
+| [Root finding](root-finding.md) | Bisection as binary search, Newton, secant, `lastTrue` for SLO and `git bisect`-style searches | [root_finding.dart](../lib/root_finding.dart) |
+| [Numerical calculus](numerical-calculus.md) | Safe derivatives, gradient descent, integrating metrics, RK4, stable game physics | [numerical_calculus.dart](../lib/numerical_calculus.dart) |
+| [Statistics and queueing](statistics.md) | Percentiles, Welford, empirical Big-O, Poisson, Bayes and alert fatigue, M/M/1, Little's law | [statistics.dart](../lib/statistics.dart) |
+| [Fourier and FFT](fourier.md) | FFT as divide and conquer, finding cycles in metrics, fast polynomial and big-number multiply | [fourier.dart](../lib/fourier.dart) |
+| [Number theory](number-theory.md) | gcd, `modPow`, Miller–Rabin, toy RSA, fast Fibonacci, ID collision sizing | [number_theory.dart](../lib/number_theory.dart) |
+| [Graphs](graphs.md) | BFS/DFS, build order (topological sort), Dijkstra, union–find, minimum spanning tree | [graphs.dart](../lib/graphs.dart) |
+| [Boolean logic](logic.md) | Truth tables, verifying refactors, dead-code detection, simplifying conditions | [logic.dart](../lib/logic.dart) |
+| [Markov chains](markov-chains.md) | Funnels, retries, server health: n-step, long-run and time-to-reach | [markov.dart](../lib/markov.dart) |
+| [Error-detecting codes](codes.md) | Parity, Luhn, CRC-32, Hamming(7,4) self-correcting codes | [codes.dart](../lib/codes.dart) |
+| [Interpolation and curves](interpolation.md) | `lerp`, Bézier via de Casteljau, CSS easing, Lagrange vs cubic splines | [interpolation.dart](../lib/interpolation.dart) |
+| **[Real-world cookbook](cs-examples.md)** | 18 worked scenarios: Raft quorums, flaky CI, A/B tests, ray tracing, CSS easing… | [cs_examples.dart](../bin/cs_examples.dart) |
+| **[Engineering maths for developers](engineering-math-for-cs.md)** | Reference sheet: number systems, Boolean algebra, series, root finding, vectors, matrices, calculus, numerical methods, probability, statistics, Fourier, z-transforms — each with a software use case and Dart snippet | links to the modules above |
+| [Free textbooks](../references/README.md) | Downloaded open textbooks (MIT, OpenStax, Hefferon, MML) and which page each pairs with | `references/` |
+
+```dart
+import 'package:dart_eng_math/dart_eng_math.dart'; // every module
+```
+
+```sh
+dart run dart_eng_math --help        # command-line calculator
+dart run example/example.dart        # quick tour
+dart run bin/cs_examples.dart        # software scenarios
+dart run bin/modules_example.dart    # one scenario per numerical module
+dart run bin/discrete_example.dart   # graphs, logic, Markov, codes, interpolation
+dart run bin/equations_example.dart  # solver API tour
+dart run bin/binomial_example.dart   # coefficient API tour
+dart test
+```
+
+## Library conventions
+
+- **Solvers answer "for which `x` is `f(x) == y`?"** The target `y` is always
+  the first argument: `quadratic(y, a, b, c)`.
+- **Polynomials are coefficient lists, highest power first**, like digits in a
+  number: `[1, -6, 11, -6]` means $x^3 - 6x^2 + 11x - 6$.
+- **Roots are always `Complex`.** The return type is total: an equation of
+  degree $n$ always returns exactly $n$ roots, and you never get `NaN`. Filter
+  with `.where((r) => r.isReal)` if you only care about real answers.
+- **Invalid input throws `ArgumentError`**, e.g. `a == 0` in `quadratic`.
+  Nothing silently returns garbage.
+
+## Reading maths notation as code
+
+| Notation | Read as | Dart |
+|---|---|---|
+| $\sum_{k=0}^{n} f(k)$ | sum over a range | `for (var k = 0; k <= n; k++) sum += f(k);` |
+| $\prod_{i=1}^{k} f(i)$ | product over a range | `for (var i = 1; i <= k; i++) prod *= f(i);` |
+| $n!$ | factorial | `List.generate(n, (i) => i + 1).fold(1, (a, b) => a * b)` |
+| $\binom{n}{k}$ | "n choose k": number of k-element subsets | `nCr(n, k)` |
+| $\lvert x\rvert$ | absolute value / magnitude | `x.abs()`, `z.modulus` |
+| $\lfloor x\rfloor$ | floor | `x.floor()`, or `~/` for ints |
+| $x \in S$ | x is an element of S | `s.contains(x)` |
+| $\pm$ | two results, one with `+` and one with `-` | a record `(x1, x2)` |
+| $\lim_{h\to0}$ | the value approached as `h` shrinks | a small `h`, chosen carefully ([why](derivatives.md)) |
+| $x \approx y$ | approximately equal | `(x - y).abs() < tolerance` |
+| $O(n^2)$ | grows like $n^2$ | — |
+| $i$ (or $j$) | $\sqrt{-1}$ | `Complex(0, 1)` |
+| $e^{i\theta}$ | unit vector at angle θ | `Complex.polar(1, theta)` |

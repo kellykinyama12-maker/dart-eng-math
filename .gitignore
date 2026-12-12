@@ -1,0 +1,13 @@
+# https://dart.dev/tools/private-files
+# Created by `dart pub`
+.dart_tool/
+build/
+
+# Generated API docs (dart doc)
+doc/api/
+
+# Editors / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

@@ -1,0 +1,23 @@
+name: dart_eng_math
+description: >-
+  Engineering maths for software developers: equation solvers, complex
+  numbers, binomials, linear algebra, numerical calculus, statistics, FFT,
+  number theory, graphs, logic, Markov chains, codes and interpolation.
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.4
+
+topics:
+  - math
+  - statistics
+  - linear-algebra
+  - numerical-methods
+  - algorithms
+
+executables:
+  dart_eng_math:
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
