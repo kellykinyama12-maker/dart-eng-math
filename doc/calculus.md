@@ -247,6 +247,9 @@ $h = 10^{-3} \dots 10^{-12}$, detects growth towards $\pm\infty$, or throws
 
 ## 4. Integrals: totals from rates
 
+> New to integration? Start with **[integration.md](integration.md)**, which
+> builds the intuition from loops and prefix sums.
+
 $\int_a^b f(x)\,dx$ is the accumulated total, the area under the curve. If
 you have a **rate** (requests per second, bytes per second, watts, cost per
 hour), the integral gives the **total**. The **fundamental theorem of

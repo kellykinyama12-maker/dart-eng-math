@@ -15,6 +15,7 @@ comes with a software use case.
 | [Binomial coefficients](binomial-theorem.md) | `nCr` without overflow, Pascal's triangle as a DP table, lazy infinite series | [binomial.dart](../lib/binomial.dart) |
 | [Binomial applications](binomial-applications.md) | Back-of-envelope estimates, probability of N independent events, k-of-n redundancy | [binomial.dart](../lib/binomial.dart) |
 | **[Calculus](calculus.md)** | **Start here for calculus.** Symbolic vs automatic vs numerical derivatives, backpropagation, integration techniques (substitution, by parts), limits, integrals, optimisation | [symbolic.dart](../lib/symbolic.dart), [autodiff.dart](../lib/autodiff.dart), [calculus.dart](../lib/calculus.dart) |
+| [Integration for programmers](integration.md) | **Intuition first:** integrals as running totals, prefix sums = the fundamental theorem, time-weighted averages, probability as area, Monte Carlo, adaptive methods | [calculus.dart](../lib/calculus.dart), [symbolic.dart](../lib/symbolic.dart) |
 | [Series](series.md) | **Where power series come from** (plain-language intuition), Maclaurin and Taylor series, series arithmetic, generating functions for counting, summing infinite series, Fourier series | [series.dart](../lib/series.dart) |
 | [Laplace transforms](laplace.md) | Calculus → algebra, partial fractions, solving ODEs exactly (springs, autoscalers), stability from poles, final value theorem | [laplace.dart](../lib/laplace.dart) |
 | [Derivatives](derivatives.md) | Finite differences, machine epsilon, and why gradient descent needs this | [derivative.dart](../lib/derivative.dart), [first_principle.dart](../lib/first_principle.dart) |
@@ -46,6 +47,7 @@ dart run bin/discrete_example.dart   # graphs, logic, Markov, codes, interpolati
 dart run bin/calculus_example.dart   # symbolic & automatic differentiation, limits, integrals
 dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
 dart run bin/power_series_intuition.dart # step-by-step intuition for power series
+dart run bin/integration_intuition.dart  # step-by-step intuition for integration
 dart run bin/equations_example.dart  # solver API tour
 dart run bin/binomial_example.dart   # coefficient API tour
 dart test

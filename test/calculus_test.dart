@@ -321,6 +321,23 @@ void main() {
         closeTo(math.sqrt(math.pi), 1e-9),
       );
       expect(improperIntegral((x) => x, 2, 0), closeTo(-2, 1e-12));
+      // Slow tails: the old ∞ → [0, 1) mapping was ~2% off on this one.
+      expect(
+        improperIntegral(
+          (t) => t * math.exp(-t / 200) / 200,
+          0,
+          double.infinity,
+        ),
+        closeTo(200, 1e-8),
+      );
+      expect(
+        improperIntegral(
+          (x) => 1 / (1 + x * x),
+          double.negativeInfinity,
+          double.infinity,
+        ),
+        closeTo(math.pi, 1e-10),
+      );
     });
 
     test('arc length', () {

@@ -346,6 +346,10 @@ final class _Sub extends _Binary {
     if (r is _Const && r.isZero) return l;
     if (l is _Const && l.isZero) return _Neg(r);
     if (l == r) return const _Const(0);
+    // a − (a − c) → c
+    if (r case _Sub(left: final inner, right: final rest) when inner == l) {
+      return rest;
+    }
     if (r is _Neg) return _Add(l, r.operand);
     if (r is _Const && r.value < 0) return _Add(l, _Const(-r.value));
     final (c1, rest1) = _coefficient(l);

@@ -85,6 +85,7 @@ dart run example/example.dart       # quick tour
 dart run bin/calculus_example.dart  # derivatives, backprop, limits, integrals
 dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
 dart run bin/power_series_intuition.dart # where power series come from, step by step
+dart run bin/integration_intuition.dart  # integration as running totals, step by step
 dart run bin/cs_examples.dart       # 18 software scenarios
 dart run bin/modules_example.dart   # one scenario per numerical module
 dart run bin/discrete_example.dart  # graphs, logic, Markov, codes, interpolation

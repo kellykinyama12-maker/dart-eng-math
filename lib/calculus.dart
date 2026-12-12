@@ -374,33 +374,58 @@ double gaussLegendre(RealFunction f, double a, double b, {int panels = 1}) {
 
 /// ∫ₐᵇ f where either bound may be ±[double.infinity].
 ///
-/// Infinite ranges are mapped onto [0, 1) with x = a + t/(1−t),
-/// dx = dt/(1−t)², then integrated with [gaussLegendre] (which never
-/// touches the singular endpoint t = 1).
-double improperIntegral(RealFunction f, num a, num b, {int panels = 200}) {
+/// An infinite range is covered by doubling intervals [0, 1], [1, 3],
+/// [3, 7], … from the finite end, each integrated with [gaussLegendre]
+/// ([segmentPanels] panels), until a segment adds less than 1e-16 of the
+/// running total. That follows slow tails such as 1/x² or e^(−t/200)
+/// accurately, unlike squeezing ∞ into a finite interval. The integral must
+/// converge: for a tail like 1/x the loop stops only when the interval
+/// overflows, returning a large, meaningless number.
+/// A finite range uses [panels] Gauss–Legendre panels.
+double improperIntegral(
+  RealFunction f,
+  num a,
+  num b, {
+  int panels = 200,
+  int segmentPanels = 16,
+}) {
   final lo = a.toDouble(), hi = b.toDouble();
-  if (lo > hi) return -improperIntegral(f, hi, lo, panels: panels);
+  if (lo > hi) {
+    return -improperIntegral(
+      f,
+      hi,
+      lo,
+      panels: panels,
+      segmentPanels: segmentPanels,
+    );
+  }
+  if (lo == hi) return 0;
   if (lo == double.negativeInfinity && hi == double.infinity) {
-    return improperIntegral(f, lo, 0, panels: panels) +
-        improperIntegral(f, 0, hi, panels: panels);
+    return _tail((x) => f(-x), segmentPanels) + _tail(f, segmentPanels);
   }
-  if (hi == double.infinity) {
-    return gaussLegendre(
-      (t) => f(lo + t / (1 - t)) / ((1 - t) * (1 - t)),
-      0,
-      1,
-      panels: panels,
-    );
-  }
+  if (hi == double.infinity) return _tail((x) => f(lo + x), segmentPanels);
   if (lo == double.negativeInfinity) {
-    return gaussLegendre(
-      (t) => f(hi - t / (1 - t)) / ((1 - t) * (1 - t)),
-      0,
-      1,
-      panels: panels,
-    );
+    return _tail((x) => f(hi - x), segmentPanels);
   }
   return gaussLegendre(f, lo, hi, panels: panels);
+}
+
+/// ∫₀^∞ g over doubling segments.
+double _tail(RealFunction g, int panels) {
+  var sum = 0.0, start = 0.0, width = 1.0;
+  var negligible = 0;
+  while ((start + width).isFinite) {
+    final part = gaussLegendre(g, start, start + width, panels: panels);
+    sum += part;
+    if (sum != 0 && part.abs() <= 1e-16 * sum.abs()) {
+      if (++negligible >= 3) break;
+    } else {
+      negligible = 0;
+    }
+    start += width;
+    width *= 2;
+  }
+  return sum;
 }
 
 /// Length of the curve y = f(x) from a to b: ∫ √(1 + f'(x)²) dx.
