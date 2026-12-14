@@ -213,6 +213,8 @@ Implementation notes:
 
 ## 3. Limits: behaviour at the edge
 
+> New to lim, ε and δ? Start with [limits.md](limits.md).
+
 $\lim_{x\to a} f(x)$ is the value $f$ approaches near $a$, even if
 $f(a)$ itself is undefined. For example, $\sin x / x$ is $0/0$ at 0 but
 approaches 1.

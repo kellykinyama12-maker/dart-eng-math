@@ -6,6 +6,9 @@ Binomial distribution: [binomial-applications.md](binomial-applications.md) ·
 Further reading: OpenStax *Introductory Statistics*, *Mathematics for
 Machine Learning* (probability chapter), in [references/](../references/README.md)
 
+> New to μ, σ, E[X] or P(A|B)? Start with
+> [statistics-from-scratch.md](statistics-from-scratch.md).
+
 ## Describing data: latency, benchmarks, metrics
 
 | Function | Notes |

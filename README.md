@@ -84,6 +84,13 @@ file and `cmd.exe` strips `^` from arguments, so use `**` there.
 dart run example/example.dart       # quick tour
 dart run bin/calculus_example.dart  # derivatives, backprop, limits, integrals
 dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
+dart run bin/notation_intuition.dart     # maths symbols decoded into code, step by step
+dart run bin/logic_intuition.dart        # logic & set symbols as booleans and Sets
+dart run bin/binomial_intuition.dart     # n-choose-k and the binomial theorem from scratch
+dart run bin/limits_intuition.dart       # limits from scratch: converging loops, ε–δ, e, Big-O
+dart run bin/linear_algebra_intuition.dart # vectors, matrices, solving, eigenvectors from scratch
+dart run bin/statistics_intuition.dart   # statistics symbols explained by simulation
+dart run bin/modular_intuition.dart      # modular arithmetic and RSA, step by step
 dart run bin/power_series_intuition.dart # where power series come from, step by step
 dart run bin/integration_intuition.dart  # integration as running totals, step by step
 dart run bin/fundamental_theorem_intuition.dart # speedometer vs odometer: the fundamental theorem

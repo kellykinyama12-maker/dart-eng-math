@@ -5,6 +5,9 @@ Tour: [bin/modules_example.dart](../bin/modules_example.dart) ·
 Further reading: Hefferon *Linear Algebra*, *Mathematics for Machine Learning*
 (linear algebra and analytic geometry chapters), in [references/](../references/README.md)
 
+> New to vectors and matrices? Start with
+> [linear-algebra-from-scratch.md](linear-algebra-from-scratch.md).
+
 Linear algebra is the maths of **arrays of numbers and the transformations
 between them**. In software it powers graphics, ML, search ranking,
 recommendation engines and simulations.

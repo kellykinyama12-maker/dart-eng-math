@@ -5,6 +5,9 @@ Tour: [bin/binomial_example.dart](../bin/binomial_example.dart) ·
 Applications: [binomial-applications.md](binomial-applications.md),
 [cs-examples.md](cs-examples.md)
 
+> New to n!, n-choose-k or the binomial theorem? Start with
+> [binomial-from-scratch.md](binomial-from-scratch.md).
+
 ## `nCr(n, k)`: counting subsets
 
 $\binom{n}{k}$ is the number of **k-element subsets of an n-element set**, or

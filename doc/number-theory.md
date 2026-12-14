@@ -5,6 +5,9 @@ Tour: [bin/modules_example.dart](../bin/modules_example.dart) ·
 Further reading: *Mathematics for Computer Science* (MIT, number theory and
 recurrences chapters), in [references/](../references/README.md)
 
+> New to mod, ≡ or RSA? Start with
+> [modular-arithmetic.md](modular-arithmetic.md).
+
 Number theory is the maths of integers: divisibility, primes and modular
 arithmetic. It underpins **cryptography, hashing, checksums, random number
 generators and scheduling**.

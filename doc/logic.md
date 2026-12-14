@@ -4,6 +4,9 @@ Source: [lib/logic.dart](../lib/logic.dart) ·
 Tour: [bin/discrete_example.dart](../bin/discrete_example.dart) ·
 Laws and notation: [engineering-math-for-cs.md](engineering-math-for-cs.md#2-boolean-algebra-and-logic)
 
+> New to ∧, ∨, ¬, → or set symbols? Start with
+> [logic-and-sets.md](logic-and-sets.md).
+
 Every `if` statement is Boolean algebra. This module treats a condition as a
 function you can **enumerate, compare and simplify**, which is useful for
 refactoring permission checks, feature-flag rules and validation logic
