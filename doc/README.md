@@ -5,6 +5,10 @@ terms of types, loops, complexity, edge cases and floating-point behaviour.
 Every formula is paired with the code that implements it, and every concept
 comes with a software use case.
 
+> **New here?** Follow the **[step-by-step study path](study-path.md)**: what
+> to read in which order, which script to run with each page, exercises, and
+> shortcuts for ML, backend, crypto, games and audio.
+
 ## Start here
 
 | Page | You'll learn | Code |

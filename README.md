@@ -54,7 +54,8 @@ void main() {
 | Codes | CRC-32, Luhn, parity, Hamming(7,4) | [codes](doc/codes.md) |
 | Interpolation | `lerp`, Bézier, CSS `cubic-bezier`, Lagrange, cubic splines | [interpolation](doc/interpolation.md) |
 
-Start with the **[docs index](doc/README.md)**, the
+Start with the **[step-by-step study path](doc/study-path.md)**, the
+**[docs index](doc/README.md)**, the
 **[real-world cookbook](doc/cs-examples.md)**, or the
 **[engineering maths reference sheet](doc/engineering-math-for-cs.md)**.
 
