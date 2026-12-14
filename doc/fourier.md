@@ -3,7 +3,10 @@
 Source: [lib/fourier.dart](../lib/fourier.dart) ·
 Tour: [bin/modules_example.dart](../bin/modules_example.dart) ·
 Background: [complex-numbers.md](complex-numbers.md), roots of unity in
-[equations.md](equations.md#binomial-equations)
+[equations.md](equations.md#binomial-equations), and
+[fourier-series.md](fourier-series.md) and
+[fourier-transform.md](fourier-transform.md) for a from-scratch explanation of
+every symbol in the formula below
 
 ## The idea
 

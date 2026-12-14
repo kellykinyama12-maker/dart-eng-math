@@ -5,7 +5,9 @@ Source: [lib/laplace.dart](../lib/laplace.dart) (transform table in
 Tour: [bin/series_laplace_example.dart](../bin/series_laplace_example.dart) ·
 Related: [calculus.md](calculus.md), [equations.md](equations.md) (finding
 poles), [engineering-math-for-cs.md](engineering-math-for-cs.md#15-laplace-and-z-transforms)
-(z-transforms)
+(z-transforms) · New to transforms? Start with
+[laplace-transform.md](laplace-transform.md), which builds $s$, poles and
+the derivative rule from scratch.
 
 ## The idea: turn calculus into algebra
 

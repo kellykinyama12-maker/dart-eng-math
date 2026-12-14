@@ -311,6 +311,10 @@ can fail.
 
 ## Fourier series: `fourierSeries`
 
+New to Fourier series, or unsure where $\omega$, $a_n$ or the $\frac{2}{T}$
+come from? Read [fourier-series.md](fourier-series.md) first; it builds
+everything below from scratch.
+
 A periodic signal of period $T$ is a sum of sines and cosines at multiples
 of the base frequency $\omega = 2\pi/T$:
 
