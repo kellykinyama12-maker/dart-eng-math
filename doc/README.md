@@ -16,6 +16,7 @@ comes with a software use case.
 | [Binomial applications](binomial-applications.md) | Back-of-envelope estimates, probability of N independent events, k-of-n redundancy | [binomial.dart](../lib/binomial.dart) |
 | **[Calculus](calculus.md)** | **Start here for calculus.** Symbolic vs automatic vs numerical derivatives, backpropagation, integration techniques (substitution, by parts), limits, integrals, optimisation | [symbolic.dart](../lib/symbolic.dart), [autodiff.dart](../lib/autodiff.dart), [calculus.dart](../lib/calculus.dart) |
 | [Integration for programmers](integration.md) | **Intuition first:** integrals as running totals, prefix sums = the fundamental theorem, time-weighted averages, probability as area, Monte Carlo, adaptive methods | [calculus.dart](../lib/calculus.dart), [symbolic.dart](../lib/symbolic.dart) |
+| [Fundamental theorem of calculus from scratch](fundamental-theorem.md) | **No calculus needed.** Speedometer vs odometer, prefix sums and differences, where $\frac{dy}{dx}$, $\int$, $dt$ and $+C$ come from, why $\int_a^b f = F(b) - F(a)$ (telescoping), Prometheus `rate()`/`increase()`, CDFs | [symbolic.dart](../lib/symbolic.dart) |
 | [Series](series.md) | **Where power series come from** (plain-language intuition), Maclaurin and Taylor series, series arithmetic, generating functions for counting, summing infinite series, Fourier series | [series.dart](../lib/series.dart) |
 | [Laplace transforms](laplace.md) | Calculus → algebra, partial fractions, solving ODEs exactly (springs, autoscalers), stability from poles, final value theorem | [laplace.dart](../lib/laplace.dart) |
 | [Derivatives](derivatives.md) | Finite differences, machine epsilon, and why gradient descent needs this | [derivative.dart](../lib/derivative.dart), [first_principle.dart](../lib/first_principle.dart) |
@@ -52,6 +53,7 @@ dart run bin/calculus_example.dart   # symbolic & automatic differentiation, lim
 dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
 dart run bin/power_series_intuition.dart # step-by-step intuition for power series
 dart run bin/integration_intuition.dart  # step-by-step intuition for integration
+dart run bin/fundamental_theorem_intuition.dart # fundamental theorem of calculus, step by step
 dart run bin/euler_formula_intuition.dart  # step-by-step derivation of Euler's formula
 dart run bin/fourier_series_intuition.dart # step-by-step intuition for Fourier series
 dart run bin/fourier_transform_intuition.dart # step-by-step intuition for the Fourier transform

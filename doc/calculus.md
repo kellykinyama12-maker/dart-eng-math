@@ -254,7 +254,9 @@ $\int_a^b f(x)\,dx$ is the accumulated total, the area under the curve. If
 you have a **rate** (requests per second, bytes per second, watts, cost per
 hour), the integral gives the **total**. The **fundamental theorem of
 calculus** connects the two halves: integrating a rate recovers the total
-change, $\int_a^b F'(x)\,dx = F(b) - F(a)$.
+change, $\int_a^b F'(x)\,dx = F(b) - F(a)$ (explained from scratch, with
+odometers and Prometheus counters, in
+[fundamental-theorem.md](fundamental-theorem.md)).
 
 ### Exact: polynomials
 

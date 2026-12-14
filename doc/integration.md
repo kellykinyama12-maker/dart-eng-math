@@ -97,6 +97,8 @@ $$\int_a^b r(t)\,dt = F(b) - F(a)$$
 
 That's the **fundamental theorem of calculus**, and $F$ is called the
 **antiderivative**: the continuous version of the prefix-sum array.
+(Every symbol here, including $F'$, $\frac{dy}{dx}$ and "$+C$", is built up
+from scratch in [fundamental-theorem.md](fundamental-theorem.md).)
 
 It works in both directions:
 
