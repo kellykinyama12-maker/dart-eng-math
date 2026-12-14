@@ -33,6 +33,89 @@ $c_0 + c_1x + c_2x^2 + c_3x^3 + \dots$. If we can find a polynomial that
 behaves like $\sin x$, the computer can evaluate it. A power series is the
 recipe for finding that polynomial.
 
+#### Where that shape comes from
+
+Why should *anything* built from `+` and `×` end up looking like
+$c_0 + c_1x + c_2x^2 + \dots$? Imagine a function whose only input is `x`,
+whose only other ingredients are fixed numbers, and whose only operations
+are `+`, `−` and `×`. Look at what each operation can produce:
+
+| You write | You get | Why |
+|---|---|---|
+| `x * x * x` | $x^3$ | **repeated `×` makes powers.** $x^n$ is just shorthand for "$x$ multiplied $n$ times" |
+| `5 * x * x` | $5x^2$ | a fixed number times a power: a **coefficient** times a power |
+| `5*x*x + 2*x*x + x` | $7x^2 + x$ | **`+` collects equal powers**: $5x^2 + 2x^2 = 7x^2$, like adding counts in the same bucket |
+| `(x + 1) * (x - 2)` | $x^2 - x - 2$ | `×` of two sums: every term times every term ($x^i \cdot x^j = x^{i+j}$), then collect |
+| `a - b` | | the same as `a + (-1) * b` |
+
+However long or nested the function is, you can keep applying these rules
+from the innermost brackets outwards, and the result always tidies up into
+**one number per power of $x$**. Formally that's induction over the
+expression tree: `x` and constants are polynomials, and `+` or `×` of two
+polynomials is again a polynomial. Those per-power numbers are the
+coefficients, and that's all the notation says:
+
+| Piece | Meaning | In code |
+|---|---|---|
+| $x$ | the input | `double x` |
+| $x^k$ | $x$ multiplied by itself $k$ times; $x^1 = x$ and $x^0 = 1$ (multiplying by nothing) | `math.pow(x, k)` |
+| $c_k$ | "c sub k": **the number in front of $x^k$**. The subscript isn't maths, it's an index saying *which power* | `c[k]` |
+| $c_0$ | the number in front of $x^0 = 1$: the constant term, the value at $x = 0$ | `c[0]` |
+| $c_0 + c_1x + c_2x^2 + \dots$ | "add up each coefficient times its power" | `for (k…) sum += c[k] * pow(x, k)` |
+| $\dots$ | more terms follow the same pattern. A polynomial **stops** at some highest power (its *degree*); a power series **doesn't stop** | `List` vs. a lazy, infinite `Iterable` |
+
+So a polynomial is really a **data structure**: a list of numbers indexed by
+power. The companion script runs one function twice: once on plain numbers,
+and once on coefficient lists where `x` is the list `[0, 1]` (meaning
+$0 + 1\cdot x$). Adding lists adds bucket by bucket. Multiplying adds
+`c[i] * d[j]` into bucket `i + j`:
+
+```text
+x + 1                 -> c = [1.0, 1.0]   1 + x
+x − 2                 -> c = [-2.0, 1.0]   −2 + x
+(x + 1)(x − 2)        -> c = [-2.0, -1.0, 1.0]   −2 − x + x^2
+… × x                 -> c = [0.0, -2.0, -1.0, 1.0]   −2x − x^2 + x^3
+… + 3                 -> c = [3.0, -2.0, -1.0, 1.0]   3 − 2x − x^2 + x^3
+x = 10.0:  program 883.0   Horner on c 883.0   Polynomial 883.0
+```
+
+The function `(x + 1) * (x - 2) * x + 3` and the list `[3, -2, -1, 1]`
+are the same function, written two ways. (This library's `Polynomial`
+stores the same list highest power first, `[1, -1, -2, 3]`, like the
+digits of a number.)
+
+The list form is also how a CPU evaluates it cheaply, using **Horner's
+rule**, which nests the multiplications so no powers are computed:
+
+$$c_0 + c_1x + c_2x^2 + c_3x^3 = c_0 + x\big(c_1 + x\,(c_2 + x\,c_3)\big)$$
+
+```dart
+double horner(List<double> c, double x) =>
+    c.reversed.fold(0.0, (acc, ck) => acc * x + ck); // one × and one + per coefficient
+```
+
+Two honest footnotes:
+
+- **Division.** Dividing by a fixed number just scales the coefficients
+  ($x/6 = \tfrac16 x$). Dividing by something that contains $x$ gives a
+  ratio of two polynomials (a *rational function*). Some libraries use
+  those too, but the idea is the same.
+- **A polynomial can only *imitate* $\sin$.** Its highest power always wins
+  for large $x$, so it eventually shoots off to $\pm\infty$, while $\sin$
+  stays between −1 and 1 forever. That's why the polynomial is only
+  trusted near one point, and why libraries first shrink $x$ into a small
+  range:
+
+```text
+x − x³/6 + x⁵/120 at x =  0.5:     0.4794   sin x = 0.4794
+x − x³/6 + x⁵/120 at x =  2.0:     0.9333   sin x = 0.9093
+x − x³/6 + x⁵/120 at x = 10.0:   676.6667   sin x = -0.5440
+```
+
+So the real question is: **which coefficients $c_0, c_1, c_2, \dots$ make a
+polynomial behave like $\sin x$ near 0?** The rest of this section answers
+it.
+
 ### 2. You already know one: dead reckoning
 
 A car is at position $s_0$, moving at speed $v$, with acceleration $a$.

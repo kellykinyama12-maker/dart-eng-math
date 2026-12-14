@@ -17,6 +17,8 @@
 // Each section below builds one piece of that idea and prints the numbers
 // that prove it:
 //
+//   0. Why "only + and ×" always produces c₀ + c₁x + c₂x² + … (and where
+//      the c's and the powers come from).
 //   1. You already use power series: dead reckoning (position + speed·t + …).
 //   2. Deriving the formula by "matching" eˣ at 0, one derivative at a time.
 //   3. The same game for sin x, whose derivatives go round in a cycle.
@@ -32,7 +34,117 @@ void section(String title) => print('\n=== $title ===');
 
 String fixed(num x, [int digits = 7]) => x.toStringAsFixed(digits);
 
+/// A polynomial as a coefficient list in ASCENDING order: index k holds cₖ,
+/// the number multiplying xᵏ. [3, -2, -1, 1] means 3 − 2x − x² + x³.
+class Coeffs {
+  final List<double> c;
+  const Coeffs(this.c);
+
+  /// Adding: same powers add up, bucket by bucket.
+  Coeffs operator +(Coeffs other) => Coeffs([
+    for (var k = 0; k < math.max(c.length, other.c.length); k++)
+      (k < c.length ? c[k] : 0) + (k < other.c.length ? other.c[k] : 0),
+  ]);
+
+  /// Multiplying: every term times every term; xⁱ·xʲ = xⁱ⁺ʲ, so the
+  /// product lands in bucket i + j.
+  Coeffs operator *(Coeffs other) {
+    final out = List<double>.filled(c.length + other.c.length - 1, 0);
+    for (var i = 0; i < c.length; i++) {
+      for (var j = 0; j < other.c.length; j++) {
+        out[i + j] += c[i] * other.c[j];
+      }
+    }
+    return Coeffs(out);
+  }
+
+  /// Horner's rule: c₀ + x(c₁ + x(c₂ + x·c₃)). One × and one + per
+  /// coefficient.
+  double call(double x) => c.reversed.fold(0.0, (acc, ck) => acc * x + ck);
+
+  @override
+  String toString() {
+    String number(double v) =>
+        v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+    final out = StringBuffer();
+    for (var k = 0; k < c.length; k++) {
+      if (c[k] == 0) continue;
+      final magnitude = c[k].abs();
+      final digits = magnitude == 1 && k > 0 ? '' : number(magnitude);
+      if (out.isEmpty) {
+        if (c[k] < 0) out.write('−');
+      } else {
+        out.write(c[k] < 0 ? ' − ' : ' + ');
+      }
+      out.write('$digits${_power(k)}');
+    }
+    return out.isEmpty ? '0' : out.toString();
+  }
+
+  static String _power(int k) => switch (k) {
+    0 => '',
+    1 => 'x',
+    _ => 'x^$k',
+  };
+}
+
 void main() {
+  // ---------------------------------------------------------------------
+  // 0. WHY "ONLY + AND ×" GIVES c₀ + c₁x + c₂x² + …
+  //
+  // Take any program whose only inputs are x and fixed numbers, and whose
+  // only operations are +, − and ×. Follow what can happen:
+  //   * x × x × x            -> x³          (repeated × makes POWERS)
+  //   * 5 × x²               -> 5x²         (a number times a power)
+  //   * 5x² + 2x² + x        -> 7x² + x     (+ collects equal powers)
+  //   * (x + 1) × (x − 2)    -> x² − x − 2  (× of sums: every term times
+  //                                          every term, then collect)
+  // Whatever the program, the result always tidies up into "one number per
+  // power of x". Those numbers are the coefficients c₀, c₁, c₂, …: a
+  // Map<power, number>, or simply a list indexed by power. Subtraction is
+  // + with a coefficient of −1; dividing by a fixed number just scales the
+  // c's. (Dividing by something containing x is different: it gives a
+  // ratio of two polynomials.)
+  //
+  // Below, the same program runs twice: once on numbers, and once on
+  // coefficient lists, where x is the list [0, 1] (0 + 1·x).
+  // ---------------------------------------------------------------------
+  section('0. Any +/× program is secretly a polynomial');
+  {
+    double program(double x) => (x + 1) * (x - 2) * x + 3;
+    const one = Coeffs([1]), two = Coeffs([2]), three = Coeffs([3]);
+    const x = Coeffs([0, 1]);
+    final xPlus1 = x + one;
+    final xMinus2 = x + two * const Coeffs([-1]);
+    final step1 = xPlus1 * xMinus2;
+    final step2 = step1 * x;
+    final expanded = step2 + three;
+    print('x + 1                 -> c = ${xPlus1.c}   $xPlus1');
+    print('x − 2                 -> c = ${xMinus2.c}   $xMinus2');
+    print('(x + 1)(x − 2)        -> c = ${step1.c}   $step1');
+    print('… × x                 -> c = ${step2.c}   $step2');
+    print('… + 3                 -> c = ${expanded.c}   $expanded');
+    // The library's Polynomial stores the same numbers highest power first.
+    final library = Polynomial([1, -1, -2, 3]);
+    for (final v in [-1.5, 0.5, 2.0, 10.0]) {
+      print(
+        'x = ${v.toString().padLeft(4)}:  program ${program(v)}   '
+        'Horner on c ${expanded(v)}   Polynomial ${library(v)}',
+      );
+    }
+    // Polynomials can't stay between −1 and 1 forever the way sin does: the
+    // highest power always wins eventually. So a polynomial can only *imitate*
+    // sin over a limited range — which is why we need the recipe below.
+    const sinNearZero = Coeffs([0, 1, 0, -1 / 6, 0, 1 / 120]);
+    for (final v in [0.5, 2.0, 10.0]) {
+      print(
+        'x − x³/6 + x⁵/120 at x = ${v.toString().padLeft(4)}: '
+        '${fixed(sinNearZero(v), 4).padLeft(10)}   sin x = '
+        '${fixed(math.sin(v), 4)}',
+      );
+    }
+  }
+
   // ---------------------------------------------------------------------
   // 1. DEAD RECKONING IS A POWER SERIES
   //
