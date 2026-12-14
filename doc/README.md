@@ -23,6 +23,7 @@ comes with a software use case.
 | [Root finding](root-finding.md) | Bisection as binary search, Newton, secant, `lastTrue` for SLO and `git bisect`-style searches | [root_finding.dart](../lib/root_finding.dart) |
 | [Numerical calculus](numerical-calculus.md) | Safe derivatives, gradient descent, integrating metrics, RK4, stable game physics | [numerical_calculus.dart](../lib/numerical_calculus.dart) |
 | [Statistics and queueing](statistics.md) | Percentiles, Welford, empirical Big-O, Poisson, Bayes and alert fatigue, M/M/1, Little's law | [statistics.dart](../lib/statistics.dart) |
+| [Euler's formula from scratch](euler-formula.md) | **No prior knowledge beyond the power series intuition.** Derives $e^{i\theta} = \cos\theta + i\sin\theta$ twice (series, compounding/rotation); $e^{i\pi} = -1$, rotation by multiplication, trig identities, roots of unity | `Complex` in [functions.dart](../lib/functions.dart) |
 | [Fourier series from scratch](fourier-series.md) | **No prior knowledge needed.** Where $2\pi$, $T$, $\omega$, $n$, $a_n$, $b_n$, $a_0/2$, $i$ and $X_k$ come from; multiply-and-average (orthogonality) as a dot product; square waves and Gibbs; from series to the DFT | [series.dart](../lib/series.dart), [fourier.dart](../lib/fourier.dart) |
 | [Fourier transform from scratch](fourier-transform.md) | **No prior knowledge beyond the series page.** Stretching the period to ∞, where $\omega$, $F(\omega)$ and the $\frac{1}{2\pi}$ come from, time–bandwidth trade-off, delay/derivative/convolution rules, filters, link to the FFT | [fourier.dart](../lib/fourier.dart) |
 | [Laplace transform from scratch](laplace-transform.md) | **No prior knowledge beyond the Fourier pages.** Where $s = \sigma + i\omega$ comes from, the $s$-plane, why derivatives become $\times s$, solving a spring ODE with algebra, poles and stability, frequency response, final value theorem | [laplace.dart](../lib/laplace.dart) |
@@ -51,6 +52,7 @@ dart run bin/calculus_example.dart   # symbolic & automatic differentiation, lim
 dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
 dart run bin/power_series_intuition.dart # step-by-step intuition for power series
 dart run bin/integration_intuition.dart  # step-by-step intuition for integration
+dart run bin/euler_formula_intuition.dart  # step-by-step derivation of Euler's formula
 dart run bin/fourier_series_intuition.dart # step-by-step intuition for Fourier series
 dart run bin/fourier_transform_intuition.dart # step-by-step intuition for the Fourier transform
 dart run bin/laplace_intuition.dart      # step-by-step intuition for the Laplace transform

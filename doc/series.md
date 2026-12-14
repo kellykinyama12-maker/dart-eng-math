@@ -125,6 +125,11 @@ value $0.841471$. Four terms already give 5 correct digits. A
 `math.sin` implementation is essentially this, after first using symmetry
 to bring $x$ close to 0.
 
+> **Next step: Euler's formula.** Feed $x = i\theta$ into the series for
+> $e^x$ and the terms sort themselves into the series for $\cos\theta$ and
+> $\sin\theta$, giving $e^{i\theta} = \cos\theta + i\sin\theta$. The full
+> derivation is in [euler-formula.md](euler-formula.md).
+
 **$\frac{1}{1-x}$: no calculus needed.** Call the answer $S$. Since
 $S = \frac{1}{1-x}$, we have $S - xS = 1$, so $S = 1 + xS$. Now substitute
 that into itself, over and over, like expanding a recursive function call:

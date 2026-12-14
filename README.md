@@ -86,6 +86,7 @@ dart run bin/calculus_example.dart  # derivatives, backprop, limits, integrals
 dart run bin/series_laplace_example.dart # integration techniques, series, Laplace
 dart run bin/power_series_intuition.dart # where power series come from, step by step
 dart run bin/integration_intuition.dart  # integration as running totals, step by step
+dart run bin/euler_formula_intuition.dart  # Euler's formula derived from power series, step by step
 dart run bin/fourier_series_intuition.dart # Fourier series from scratch, step by step
 dart run bin/fourier_transform_intuition.dart # Fourier transform from scratch, step by step
 dart run bin/laplace_intuition.dart      # Laplace transform from scratch, step by step

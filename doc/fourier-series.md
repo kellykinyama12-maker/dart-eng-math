@@ -369,7 +369,8 @@ $\theta$, stored as one complex number** (x = real part = cos, y = imaginary
 part = sin). $i = \sqrt{-1}$ is the marker that separates the y coordinate
 from the x coordinate; in Dart this is `Complex.polar(1, theta)`. See
 [complex-numbers.md](complex-numbers.md) for why multiplying by $e^{i\theta}$
-rotates by $\theta$.
+rotates by $\theta$, and [euler-formula.md](euler-formula.md) for where the
+formula itself comes from (derived from the power series of $e^x$).
 
 So $e^{in\omega t}$ is a dot spinning **counter-clockwise** $n$ times per
 period, and $e^{-in\omega t}$ spins **clockwise**. The series becomes

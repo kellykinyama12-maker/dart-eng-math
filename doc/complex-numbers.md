@@ -52,8 +52,10 @@ $(3 + 4i)(1 - 2i) = 3 - 6i + 4i - 8i^2 = 11 - 2i$.
 
 ## The key insight: multiplication = rotate + scale
 
-In polar form $z = r\,e^{i\theta}$ (length $r$, angle $\theta$),
-multiplication **multiplies lengths and adds angles**:
+In polar form $z = r\,e^{i\theta}$ (length $r$, angle $\theta$; why
+$e^{i\theta}$ means "angle $\theta$" is derived in
+[euler-formula.md](euler-formula.md)), multiplication **multiplies lengths
+and adds angles**:
 
 $$r_1e^{i\theta_1}\cdot r_2e^{i\theta_2} = r_1r_2\,e^{i(\theta_1+\theta_2)}$$
 
