@@ -25,6 +25,7 @@
 //  11. The Heaviside step H(t − a) and the shift theorem e^(−as)·F(s): a
 //      scale-up scheduled for t = 5. (Section 10 of the page, the
 //      z-transform, has no numbers to print.)
+//  12. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -302,6 +303,66 @@ void main() {
     print(
       't=${checkpoint.toStringAsFixed(0).padLeft(2)}  formula '
       '${fixed(yDelayed(checkpoint))}   simulation ${fixed(ready)}',
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // 12. EXERCISE ANSWERS
+  // ---------------------------------------------------------------------
+  section('12. Exercise answers');
+  final backlog = Expr.parse('50*exp(-0.2*t)').laplace();
+  print(
+    'Ex 1: F(s) = $backlog   F(1) = ${fixed(backlog(1))}   numeric = '
+    '${fixed(laplaceTransformNumeric((t) => 50 * math.exp(-0.2 * t), 1))}',
+  );
+  for (final (name, denominator) in [
+    ('tuned', [1, 2, 5]),
+    ('aggressive', [1, -0.4, 5]),
+  ]) {
+    final loop = RationalFunction.fromCoefficients([1], denominator);
+    final poles = loop.poles().map((p) => complex(p.cleaned(), 3)).join(', ');
+    print(
+      'Ex 2: ${name.padRight(10)} poles: $poles   stable: ${loop.isStable}',
+    );
+  }
+  final settle = solveLinearOde([1, 6, 9], [1, 0]);
+  print(
+    'Ex 3: y(t) = $settle   y(1) = ${fixed(settle.evaluate({'t': 1}))}'
+    '   y(2) = ${fixed(settle.evaluate({'t': 2}))}',
+  );
+  final replicas =
+      RationalFunction.fromCoefficients([4], [1, 5]) *
+      Expr.parse('100').laplace();
+  print(
+    'Ex 4: F(s) = $replicas   finalValue() = ${fixed(replicas.finalValue())}',
+  );
+  final runaway = RationalFunction.fromCoefficients([1], [1, -1, 0]);
+  try {
+    runaway.finalValue();
+  } on StateError catch (e) {
+    print('      F(s) = $runaway   finalValue() throws: ${e.message}');
+  }
+  for (final omega in [2.0, 20.0]) {
+    final gain = (const Complex(2) / Complex(2, omega)).modulus;
+    print(
+      'Ex 5: H(s) = 2/(s + 2)  ω = ${omega.toInt()}  |H(iω)| = ${fixed(gain)}',
+    );
+  }
+  final rollout = laplaceOfDelayed(
+    RationalFunction.fromCoefficients([1], [1, 1]) * Expr.parse('10').laplace(),
+    3,
+  );
+  final traffic = rollout.inverse();
+  print('Ex 6: Y(s) = $rollout   for t ≥ 3: ${rollout.shiftedExpression()}');
+  print(
+    '      y(2) = ${fixed(traffic(2))}   y(4) = ${fixed(traffic(4))}   '
+    'y(6) = ${fixed(traffic(6))}',
+  );
+  const sampleEvery = 0.1;
+  for (final pole in [-2.0, 0.5]) {
+    print(
+      'Ex 7: s-pole $pole, Δt = $sampleEvery -> z = e^(sΔt) = '
+      '${fixed(math.exp(pole * sampleEvery))}',
     );
   }
 }

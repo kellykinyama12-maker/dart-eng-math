@@ -264,6 +264,144 @@ histogram is this subtraction.
 | Billing, energy meters | the meter reading | usage per hour | the bill $=$ reading now $-$ reading last month |
 | Git, event sourcing | the state | the commits/events | diff between two snapshots |
 
+## Why developers care
+
+| Use | The theorem at work | More |
+|---|---|---|
+| Prefix sums | build the running total once, then any range is `prefix[j] - prefix[i]` | [section 1](#1-arrays-first-you-already-know-the-theorem) |
+| Prometheus `rate()` / `increase()` | the counter is $F$; `rate()` is its slope, `increase()` is $F(b) - F(a)$ | [counters](#prometheus-counters-rate-and-increase) |
+| CDFs | a probability over a range is `cdf(b) - cdf(a)` | [CDF(b) − CDF(a)](#probability-cdfb--cdfa) |
+| Summed-area tables | 2D prefix sums: any rectangle in 4 lookups | [more places](#more-places) |
+| Meters and billing | usage between two readings is one subtraction | [more places](#more-places) |
+| Physics | displacement $= x(t_2) - x(t_1)$ from velocity | [section 5](#5-part-2-any-total-is-one-subtraction), [integration.md](integration.md) |
+
+## Exercises
+
+Every numeric answer is printed in section 9 of the script.
+
+1. Daily sign-ups for a week are `[12, 7, 9, 15, 4, 11, 8]` (day 0 first).
+   Build the prefix-sum array and use it to get the total for days 2 to 5
+   inclusive with one subtraction.
+
+   <details><summary>Answer</summary>
+
+   `prefix[k]` holds the sign-ups *before* day `k`, so days 2..5 are
+   `prefix[6] - prefix[2]`, the same as the loop $9 + 15 + 4 + 11$
+   (section 1).
+
+   ```text
+   Ex 1: prefix = [0, 12, 19, 28, 43, 47, 58, 66]
+         days 2..5: prefix[6] − prefix[2] = 39   loop = 39
+   ```
+
+   </details>
+
+2. A request counter reads 1200 at 10:00 and 4800 at 10:30. What would
+   `increase()` report over that half hour, and what's the average
+   `rate()` per second?
+
+   <details><summary>Answer</summary>
+
+   The increase is end minus start. The average rate is that increase
+   divided by the elapsed $30 \times 60 = 1800$ seconds.
+
+   ```text
+   Ex 2: increase = 3600   average rate = 2.0 requests/s
+   ```
+
+   </details>
+
+3. A server's power draw ramps up as load grows: $P(t) = 2 + 0.5t$ kW, for
+   $t$ in hours. How much energy does it use in the first 4 hours? Find an
+   odometer $F$ with $F' = P$ and subtract.
+
+   <details><summary>Answer</summary>
+
+   $2t$ has slope 2 and $0.25t^2$ has slope $0.5t$, so
+   $F(t) = 0.25t^2 + 2t$ and the energy is $F(4) - F(0) = 4 + 8 = 12$
+   kWh. A loop with 0.1-hour steps (left endpoints) undercounts slightly
+   because the draw is rising.
+
+   ```text
+   Ex 3: F(t) = 0.25*t^2 + 2*t   F(4) − F(0) = 12.0 kWh   loop with dt = 0.1: 11.90 kWh
+   ```
+
+   </details>
+
+4. A robot arm moves along a rail with velocity $v(t) = 3t^2 - 12$ m/s.
+   Over $0 \le t \le 3$, what's its displacement (end minus start) and the
+   total distance it travels?
+
+   <details><summary>Answer</summary>
+
+   $F(t) = t^3 - 12t$ has slope $v$, so the displacement is
+   $F(3) - F(0) = -9$. But $v$ is negative until $t = 2$ and positive
+   after, so the arm reverses. Distance adds the size of each leg:
+   $|F(2) - F(0)| + |F(3) - F(2)| = 16 + 7$.
+
+   ```text
+   Ex 4: displacement = -9.0 m   distance = 23.0 m
+   ```
+
+   </details>
+
+5. Let $A(x) = \int_0^x e^{-t^2}\,dt$, the running total under the bell
+   curve, which has no formula. What is the slope of $A$ at $x = 1$?
+
+   <details><summary>Answer</summary>
+
+   Part 1 (section 4) says the slope of the running total is the rate, so
+   it's $e^{-1^2} = e^{-1}$, with no formula for $A$ needed. The script
+   builds $A$ numerically and measures its slope to check.
+
+   ```text
+   Ex 5: A(1) = 0.746824   slope of A at 1 = 0.367879   e^(−1) = 0.367879
+   ```
+
+   </details>
+
+6. An image-processing step needs pixel sums over many rectangles of this
+   grid:
+
+   ```dart
+   [[3, 1, 4, 1, 5],
+    [9, 2, 6, 5, 3],
+    [5, 8, 9, 7, 9],
+    [3, 2, 3, 8, 4]]
+   ```
+
+   Build a summed-area table `S`, where `S[i][j]` is the sum of everything
+   above and left of row `i`, column `j`. Then find the sum of rows 1–2,
+   columns 1–3 (0-based, inclusive) in four lookups.
+
+   <details><summary>Answer</summary>
+
+   It's the 2D version of prefix sums. Take the big rectangle `S[3][4]`,
+   remove the strip above (`S[1][4]`) and the strip to the left
+   (`S[3][1]`), then add back the corner `S[1][1]` that was removed twice.
+
+   ```text
+   Ex 6: S[3][4] − S[1][4] − S[3][1] + S[1][1] = 60 − 9 − 17 + 3 = 37   brute force = 37
+   ```
+
+   </details>
+
+7. API latency is modelled as exponential with a mean of 200 ms, so the
+   CDF is $1 - e^{-5t}$ ($t$ in seconds). What fraction of requests take
+   between 100 ms and 300 ms?
+
+   <details><summary>Answer</summary>
+
+   The fraction is the area under the density between the two times,
+   which is $\text{CDF}(0.3) - \text{CDF}(0.1)$. A midpoint loop over the
+   density gives the same number.
+
+   ```text
+   Ex 7: CDF(0.3) − CDF(0.1) = 0.776870 − 0.393469 = 0.383400   area by loop = 0.383400
+   ```
+
+   </details>
+
 ## Recap
 
 1. **Rate vs running total**: speedometer vs odometer, `speed[]` vs

@@ -22,6 +22,7 @@
 //  11. The determinant: how much area gets scaled. Cramer's rule.
 //  12. Eigenvectors: directions that only stretch. Power iteration,
 //      Markov steady state and PageRank.
+//  13. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -519,4 +520,125 @@ void main() {
     '  powerIteration(Google matrix) = '
     '${vec(scaleVector(top, 1 / total), 4)}   (rescaled to sum to 1)',
   );
+
+  // ---------------------------------------------------------------------
+  // 13. EXERCISE ANSWERS
+  //
+  // Every number quoted in the "Exercises" section of the write-up.
+  // ---------------------------------------------------------------------
+  section('13. Exercise answers');
+
+  // Ex 1: embedding search. Cosine similarity ignores length.
+  final exQuery = [1.0, 2.0, 2.0];
+  final exDocs = {
+    'A': [2.0, 1.0, 2.0],
+    'B': [0.0, 3.0, 4.0],
+    'C': [4.0, 8.0, 8.0],
+  };
+  for (final entry in exDocs.entries) {
+    print(
+      'Ex 1: doc ${entry.key} ${entry.value}  dot = '
+      '${fixed(dot(exQuery, entry.value), 1)}  cosine = '
+      '${fixed(cosineSimilarity(exQuery, entry.value))}',
+    );
+  }
+
+  // Ex 2: UI transform. Scale x by 3, rotate 90°, in both orders.
+  final exScale = Matrix.fromRows([
+    [3, 0],
+    [0, 1],
+  ]);
+  final exRotate = Matrix.fromRows([
+    [0, -1],
+    [1, 0],
+  ]);
+  final corner = [2.0, 1.0];
+  printMatrix('Ex 2: R·S', exRotate * exScale, 0);
+  print(
+    'Ex 2: scale then rotate (R·S)p = ${vec((exRotate * exScale).apply(corner), 0)}'
+    '   rotate then scale (S·R)p = ${vec((exScale * exRotate).apply(corner), 0)}',
+  );
+
+  // Ex 3: three cloud bills, three unknown hourly prices.
+  final usage = Matrix.fromRows([
+    [2, 1, 0],
+    [1, 2, 1],
+    [0, 1, 2],
+  ]);
+  final bills = [0.5, 1.5, 1.9];
+  final hourly = usage.solve(bills);
+  print(
+    'Ex 3: det = ${fixed(usage.determinant(), 2)}   '
+    'prices (small, medium, large) = ${vec(hourly)}   '
+    'check = ${vec(usage.apply(hourly))}',
+  );
+
+  // Ex 4: which texture transforms can be undone?
+  final warp = Matrix.fromRows([
+    [3, 1],
+    [2, 4],
+  ]);
+  final squashExample = Matrix.fromRows([
+    [2, 4],
+    [1, 2],
+  ]);
+  print(
+    'Ex 4: det [[3, 1], [2, 4]] = ${fixed(warp.determinant(), 2)}   '
+    '50 px² becomes ${fixed(50 * warp.determinant().abs(), 1)} px²',
+  );
+  print(
+    'Ex 4: det [[2, 4], [1, 2]] = ${fixed(squashExample.determinant(), 2)}'
+    '   (no inverse)',
+  );
+
+  // Ex 5: Cramer's rule on a 2×2 ticket-pricing system.
+  //   3 adults + 2 children = 16,  1 adult + 4 children = 12
+  final tickets = [
+    [3, 2],
+    [1, 4],
+  ];
+  final ticketTotals = [16, 12];
+  final dA = Matrix.fromRows(tickets).determinant();
+  final dAdult = Matrix.fromRows([
+    [16, 2],
+    [12, 4],
+  ]).determinant();
+  final dChild = Matrix.fromRows([
+    [3, 16],
+    [1, 12],
+  ]).determinant();
+  print(
+    'Ex 5: det A = ${fixed(dA, 2)}   det [b | col 2] = ${fixed(dAdult, 2)}'
+    '   det [col 1 | b] = ${fixed(dChild, 2)}',
+  );
+  print(
+    'Ex 5: adult = ${fixed(dAdult / dA, 2)}   child = '
+    '${fixed(dChild / dA, 2)}   cramer() = '
+    '${vec(cramer(tickets, ticketTotals))}',
+  );
+
+  // Ex 6: free/paid subscription chain.
+  final plans = MarkovChain(
+    ['free', 'paid'],
+    [
+      [0.8, 0.2],
+      [0.1, 0.9],
+    ],
+  );
+  final plansSteady = plans.stationaryDistribution();
+  print(
+    'Ex 6: steady state = '
+    '${plansSteady.map((k, p) => MapEntry(k, fixed(p)))}',
+  );
+
+  // Ex 7: PageRank of a four-page docs site.
+  final siteLinks = [
+    [1, 2, 3], // home links to everything
+    [0],
+    [0],
+    [0, 2],
+  ];
+  final siteRanks = pageRank(siteLinks);
+  print('Ex 7: pageRank($siteLinks) = ${vec(siteRanks, 4)}');
+  print('Ex 7: sum = ${fixed(siteRanks.fold(0.0, (s, x) => s + x))}');
 }

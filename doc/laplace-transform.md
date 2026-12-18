@@ -105,7 +105,7 @@ t=2.0  e^(st) = -0.2405 - 0.2784i  size = 0.3679  angle = 4.0 rad
 Every point $s$ on a 2D map stands for one kind of behaviour. This map is
 the **$s$-plane**, and it is the main picture in control engineering:
 
-```text
+```
               ω (spin rate)
               ↑
   decaying    |   growing
@@ -443,6 +443,149 @@ heaviside(t - 5);       // the switch itself
 A **pulse** (on at $a$, off at $b$) is two switches: $H(t - a) - H(t - b)$,
 with transform $\frac{e^{-as} - e^{-bs}}{s}$. Add delayed pieces together to
 describe any schedule of step changes.
+
+## Why developers care
+
+| Where | What the Laplace transform does there |
+|---|---|
+| Spring animations | `y'' + c·y' + k·y = 0` solved once as a formula; evaluate it per frame instead of stepping a simulation (section 6) |
+| Autoscalers, PID loops, rate limiters | stability read from the poles: every pole left of the vertical axis means the loop settles (section 7) |
+| Filters and smoothing | $\lvert H(i\omega)\rvert$ says which frequencies a moving average or low-pass filter keeps (section 8) |
+| Scheduled changes | a deploy, cron job or flag flip at $t = a$ is a factor $e^{-as}$ (section 11) |
+| Steady-state checks | the final value theorem gives where a loop ends up, and how far short of target, from one evaluation (section 9) |
+| Code running in ticks | the z-transform: same ideas, with the unit circle as the stability boundary (section 10) |
+
+## Exercises
+
+Every numeric answer is printed in section 12 of the script.
+
+1. A job queue drains so its backlog is $f(t) = 50e^{-0.2t}$ items after
+   $t$ minutes. What is $F(s)$, and what is $F(1)$?
+
+   <details><summary>Answer</summary>
+
+   An exponential $e^{at}$ becomes $\frac{1}{s-a}$; here $a = -0.2$ and the
+   factor 50 rides along. So $F(s) = \frac{50}{s + 0.2}$ and
+   $F(1) = 50/1.2$. Brute-force integration agrees:
+
+   ```text
+   Ex 1: F(s) = (50)/(s + 0.2)   F(1) = 41.6667   numeric = 41.6667
+   ```
+
+   </details>
+
+2. Two tunings of an autoscaler's feedback loop give transfer functions
+   $\frac{1}{s^2 + 2s + 5}$ ("tuned") and $\frac{1}{s^2 - 0.4s + 5}$
+   ("aggressive"). Without solving anything, which one settles, and how does
+   the other misbehave?
+
+   <details><summary>Answer</summary>
+
+   Find the roots of each denominator (the poles):
+
+   ```text
+   Ex 2: tuned      poles: -1.000 + 2.000i, -1.000 - 2.000i   stable: true
+   Ex 2: aggressive poles: 0.200 + 2.227i, 0.200 - 2.227i   stable: false
+   ```
+
+   The tuned loop decays like $e^{-t}$ while wobbling at 2 rad/s, so it
+   settles within roughly 4 time units. The aggressive one has $\sigma = +0.2$:
+   its wobble grows, so replica counts swing further each cycle.
+
+   </details>
+
+3. A UI panel slides into place following
+   $y'' + 6y' + 9y = 0$ with $y(0) = 1$ (one panel-width away) and
+   $y'(0) = 0$. Find $y(t)$ and how far away it still is at $t = 1$ and
+   $t = 2$.
+
+   <details><summary>Answer</summary>
+
+   Transforming gives $(s^2 + 6s + 9)Y = s + 6$, so
+   $Y = \frac{s + 6}{(s + 3)^2}$: one repeated pole at $-3$. A repeated pole
+   gives an extra factor of $t$, and no wobble, so the panel glides in with
+   no overshoot (critical damping):
+
+   ```text
+   Ex 3: y(t) = exp(-3*t) + 3*t*exp(-3*t)   y(1) = 0.1991   y(2) = 0.0174
+   ```
+
+   </details>
+
+4. A controller drives the replica count with transfer function
+   $\frac{4}{s + 5}$, and the target jumps to 100 at $t = 0$. Where does the
+   count settle? Then: why can't you use the final value theorem on
+   $F(s) = \frac{1}{s^2 - s}$?
+
+   <details><summary>Answer</summary>
+
+   The input is $100/s$, so $F(s) = \frac{400}{s(s + 5)}$ and
+   $sF(s) = \frac{400}{s + 5} \to 80$ as $s \to 0$. It settles 20 replicas
+   short of target: the loop needs integral action (the "I" in PID) to close
+   that gap. For the second one, $s^2 - s = s(s - 1)$ has a pole at $+1$, so
+   $f(t)$ grows like $e^t$ and never settles; the library refuses:
+
+   ```text
+   Ex 4: F(s) = (400)/(s^2 + 5s)   finalValue() = 80.0000
+         F(s) = (1)/(s^2 - s)   finalValue() throws: No final value: f(t) does not settle (pole at 1.0)
+   ```
+
+   </details>
+
+5. A metrics smoother has $H(s) = \frac{2}{s + 2}$. How much of a
+   fluctuation at 2 rad/s survives? And at 20 rad/s?
+
+   <details><summary>Answer</summary>
+
+   Put $s = i\omega$: $\lvert H(i\omega)\rvert = \frac{2}{\sqrt{4 + \omega^2}}$.
+   At $\omega = 2$ that is $2/\sqrt 8 = 1/\sqrt 2$; at $\omega = 20$ it is
+   about a tenth. Slow trends pass; fast jitter is cut tenfold:
+
+   ```text
+   Ex 5: H(s) = 2/(s + 2)  ω = 2  |H(iω)| = 0.7071
+   Ex 5: H(s) = 2/(s + 2)  ω = 20  |H(iω)| = 0.0995
+   ```
+
+   </details>
+
+6. A feature flag sends 10% of traffic to a new service at $t = 3$ minutes.
+   Its connection pool fills with lag $\frac{1}{s + 1}$. Write $Y(s)$ and
+   find the traffic actually served at $t = 2$, $4$ and $6$.
+
+   <details><summary>Answer</summary>
+
+   Undelayed, $F(s) = \frac{1}{s + 1}\cdot\frac{10}{s}$, whose inverse is
+   $10 - 10e^{-t}$. The switch at $t = 3$ multiplies by $e^{-3s}$ and slides
+   the curve right by 3:
+
+   ```text
+   Ex 6: Y(s) = e^(-3s)·(10)/(s^2 + s)   for t ≥ 3: 10 - 10*exp(3 - t)
+         y(2) = 0.0000   y(4) = 6.3212   y(6) = 9.5021
+   ```
+
+   Nothing before the flip; 63% of the way one minute after; 95% after three.
+
+   </details>
+
+7. A control loop runs every $\Delta t = 0.1$ s. A continuous design has a
+   pole at $s = -2$; a buggy one has a pole at $s = 0.5$. Map each to the
+   z-plane with $z = e^{s\Delta t}$. Which is stable in discrete time?
+
+   <details><summary>Answer</summary>
+
+   Discrete stability means $\lvert z\rvert < 1$:
+
+   ```text
+   Ex 7: s-pole -2.0, Δt = 0.1 -> z = e^(sΔt) = 0.8187
+   Ex 7: s-pole 0.5, Δt = 0.1 -> z = e^(sΔt) = 1.0513
+   ```
+
+   $0.8187 < 1$: each tick multiplies the error by 0.82, so it shrinks.
+   $1.0513 > 1$: each tick grows it by about 5%. A left-half-plane pole
+   always lands inside the unit circle, because $e^{\sigma\Delta t} < 1$ when
+   $\sigma < 0$.
+
+   </details>
 
 ## Recap
 

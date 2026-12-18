@@ -22,6 +22,7 @@
 //  10. z-scores and the 68–95–99.7 rule (simulation).
 //  11. Percentiles vs the mean for skewed latency.
 //  12. The central limit theorem: averages of dice become a bell.
+//  13. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -451,4 +452,73 @@ void main() {
       print('  ${fixed(centres[b], 2)} | $bar');
     }
   }
+
+  // ---------------------------------------------------------------------
+  // 13. EXERCISE ANSWERS
+  // ---------------------------------------------------------------------
+  section('13. Exercise answers');
+  final buildTimes = [42, 38, 45, 40, 300];
+  print(
+    'Ex 1: build times $buildTimes s   mean = ${fixed(mean(buildTimes), 1)}'
+    '   median = ${fixed(median(buildTimes), 1)}',
+  );
+  final payloads = [4, 8, 6, 5, 7];
+  print(
+    'Ex 2: payloads $payloads KB   x̄ = ${fixed(mean(payloads), 1)}   '
+    's² = ${fixed(variance(payloads))}   s = ${fixed(standardDeviation(payloads))}'
+    '   σ² (÷n) = ${fixed(variance(payloads, sample: false))}',
+  );
+  const pSuccess = 0.9;
+  var attempts = 0.0;
+  for (var k = 1; k <= 3; k++) {
+    // k attempts happen when the first k − 1 fail and then we stop: either
+    // attempt k succeeds, or k = 3 is the last one allowed.
+    final pReachK = math.pow(1 - pSuccess, k - 1);
+    final pStopAtK = k < 3 ? pReachK * pSuccess : pReachK;
+    attempts += k * pStopAtK;
+  }
+  print('Ex 3: E[attempts] with up to 3 tries = ${fixed(attempts)}');
+  final deploys = [
+    for (var i = 0; i < 50; i++) (friday: true, rolledBack: i < 10),
+    for (var i = 0; i < 150; i++) (friday: false, rolledBack: i < 15),
+  ];
+  double share(
+    Iterable<({bool friday, bool rolledBack})> rows,
+    bool Function(({bool friday, bool rolledBack})) test,
+  ) => rows.where(test).length / rows.length;
+  final fridays = deploys.where((d) => d.friday);
+  final rollbacks = deploys.where((d) => d.rolledBack);
+  print(
+    'Ex 4: P(rollback) = ${fixed(share(deploys, (d) => d.rolledBack))}   '
+    'P(rollback | friday) = ${fixed(share(fridays, (d) => d.rolledBack))}   '
+    'P(friday | rollback) = ${fixed(share(rollbacks, (d) => d.friday))}',
+  );
+  print(
+    '      P(friday and rollback) = '
+    '${fixed(share(deploys, (d) => d.friday && d.rolledBack))}   '
+    'P(friday)·P(rollback) = '
+    '${fixed(share(deploys, (d) => d.friday) * share(deploys, (d) => d.rolledBack))}',
+  );
+  final fraud = bayesPosterior(
+    prior: 0.005,
+    truePositiveRate: 0.98,
+    falsePositiveRate: 0.02,
+  );
+  print(
+    'Ex 5: per 100000 payments: flagged fraud = ${(100000 * 0.005 * 0.98).round()}'
+    '   flagged legit = ${(100000 * 0.995 * 0.02).round()}   '
+    'P(fraud | flagged) = ${fixed(fraud)}',
+  );
+  final z6 = zScore(245, 200, 15);
+  final tail = 1 - normalCdf(z6);
+  print(
+    'Ex 6: z = $z6   P(Z > 3) = ${fixed(tail, 5)}   '
+    'expected false alarms in 10000 checks = ${fixed(10000 * tail, 1)}',
+  );
+  const runSd = 12.0;
+  final runsNeeded = math.pow(runSd / 1.5, 2);
+  print(
+    'Ex 7: standard error with 16 runs = ${fixed(runSd / math.sqrt(16), 1)} ms'
+    '   runs for 1.5 ms = (12 / 1.5)² = ${runsNeeded.round()}',
+  );
 }

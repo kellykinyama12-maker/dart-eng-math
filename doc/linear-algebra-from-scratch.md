@@ -605,6 +605,159 @@ for the API.
 | Compress or visualise embeddings (PCA) | keep the eigenvectors with the biggest eigenvalues |
 | Compute Fibonacci or any linear recurrence fast | `Matrix.pow`, see [linear-algebra.md](linear-algebra.md#matrix-power-olog-n-linear-recurrences) |
 
+## Exercises
+
+Every numeric answer is printed in section 13 of the script.
+
+1. A search box turns the query into the embedding $\mathbf{q} = (1, 2, 2)$.
+   Three help articles have embeddings $A = (2, 1, 2)$, $B = (0, 3, 4)$ and
+   $C = (4, 8, 8)$. Rank them by dot product, then by cosine similarity.
+   Why do the two rankings differ?
+
+   <details><summary>Answer</summary>
+
+   $\lVert\mathbf{q}\rVert = 3$. The lengths of $A$, $B$ and $C$ are 3, 5
+   and 12. Divide each dot product by the two lengths:
+   $8/9$, $14/15$ and $36/36$.
+
+   ```text
+   Ex 1: doc A [2.0, 1.0, 2.0]  dot = 8.0  cosine = 0.8889
+   Ex 1: doc B [0.0, 3.0, 4.0]  dot = 14.0  cosine = 0.9333
+   Ex 1: doc C [4.0, 8.0, 8.0]  dot = 36.0  cosine = 1.0000
+   ```
+
+   Both rankings put $C$ first here, but the dot product also rewards
+   length: $C$ scores 36 mostly because it is long. $C = 4\mathbf{q}$, so it
+   points the same way as the query and its cosine is exactly 1. Cosine
+   similarity ignores length and compares direction only.
+
+   </details>
+
+2. A UI toolkit stretches a widget sideways with $S = \begin{pmatrix}3 & 0\\ 0 & 1\end{pmatrix}$
+   and turns it a quarter turn anticlockwise with
+   $R = \begin{pmatrix}0 & -1\\ 1 & 0\end{pmatrix}$. Work out $RS$. Where
+   does the corner $p = (2, 1)$ end up if you scale first and then rotate?
+   And if you rotate first and then scale?
+
+   <details><summary>Answer</summary>
+
+   $RS$ means "do $S$, then $R$". Scaling first sends $(2, 1)$ to $(6, 1)$,
+   and the quarter turn sends that to $(-1, 6)$. Rotating first gives
+   $(-1, 2)$, and the stretch makes it $(-3, 2)$.
+
+   ```text
+   Ex 2: R·S = [   0  -1 ]
+               [   3   0 ]
+   Ex 2: scale then rotate (R·S)p = [-1, 6]   rotate then scale (S·R)p = [-3, 2]
+   ```
+
+   Different corners: the order of the factors matters.
+
+   </details>
+
+3. A cloud provider sells small, medium and large servers at unknown
+   hourly prices $s$, $m$ and $l$. Three one-hour bills arrive:
+
+   - 2 small + 1 medium = 0.50
+   - 1 small + 2 medium + 1 large = 1.50
+   - 1 medium + 2 large = 1.90
+
+   Write this as $A\mathbf{x} = \mathbf{b}$ and find the prices.
+
+   <details><summary>Answer</summary>
+
+   $A = \begin{pmatrix}2 & 1 & 0\\ 1 & 2 & 1\\ 0 & 1 & 2\end{pmatrix}$,
+   $\mathbf{x} = (s, m, l)$ and $\mathbf{b} = (0.5, 1.5, 1.9)$. Since
+   $\det A \neq 0$ there is exactly one answer. `solve` finds it, and
+   multiplying back by $A$ gives the bills again.
+
+   ```text
+   Ex 3: det = 4.00   prices (small, medium, large) = [0.10, 0.30, 0.80]   check = [0.50, 1.50, 1.90]
+   ```
+
+   </details>
+
+4. A game warps a texture with $\begin{pmatrix}3 & 1\\ 2 & 4\end{pmatrix}$.
+   A decal on it covers 50 px². How big is it after the warp? A second
+   effect uses $\begin{pmatrix}2 & 4\\ 1 & 2\end{pmatrix}$. Can you undo it?
+
+   <details><summary>Answer</summary>
+
+   The determinant is the area scale factor: $3\times4 - 1\times2 = 10$, so
+   every area grows ten times.
+
+   For the second matrix, $2\times2 - 4\times1 = 0$. Its second column is
+   twice the first, so the whole plane is squashed onto one line. Many
+   points land on the same spot, so there is no way back: no inverse.
+
+   ```text
+   Ex 4: det [[3, 1], [2, 4]] = 10.00   50 px² becomes 500.0 px²
+   Ex 4: det [[2, 4], [1, 2]] = 0.00   (no inverse)
+   ```
+
+   </details>
+
+5. A cinema's booking system logs two orders: 3 adult and 2 child tickets
+   cost 16, and 1 adult and 4 child tickets cost 12. Use Cramer's rule to
+   find the price of each ticket.
+
+   <details><summary>Answer</summary>
+
+   $A = \begin{pmatrix}3 & 2\\ 1 & 4\end{pmatrix}$ and
+   $\mathbf{b} = (16, 12)$. Swap $\mathbf{b}$ into each column in turn and
+   divide by $\det A$:
+
+   $$\text{adult} = \frac{\det\begin{pmatrix}16 & 2\\ 12 & 4\end{pmatrix}}{\det A} = \frac{40}{10},
+   \qquad \text{child} = \frac{\det\begin{pmatrix}3 & 16\\ 1 & 12\end{pmatrix}}{\det A} = \frac{20}{10}.$$
+
+   ```text
+   Ex 5: det A = 10.00   det [b | col 2] = 40.00   det [col 1 | b] = 20.00
+   Ex 5: adult = 4.00   child = 2.00   cramer() = [4.00, 2.00]
+   ```
+
+   Check: $3\times4 + 2\times2 = 16$ and $4 + 4\times2 = 12$.
+
+   </details>
+
+6. An app has free and paid users. Each month 20% of free users upgrade
+   and 10% of paid users drop back to free. Everyone else stays put. In the
+   long run, what share of users is on each plan?
+
+   <details><summary>Answer</summary>
+
+   The transition matrix is
+   $P = \begin{pmatrix}0.8 & 0.2\\ 0.1 & 0.9\end{pmatrix}$ (rows: from free,
+   from paid). At the steady state the flow each way balances:
+   $0.2f = 0.1p$, so $p = 2f$. With $f + p = 1$ that gives $f = 1/3$ and
+   $p = 2/3$.
+
+   ```text
+   Ex 6: steady state = {free: 0.3333, paid: 0.6667}
+   ```
+
+   </details>
+
+7. A small docs site has four pages. The home page (0) links to pages 1, 2
+   and 3. Pages 1 and 2 link only back to home. Page 3 links to home and to
+   page 2. Run `pageRank` on these links. Which page ranks highest, and why
+   do pages 1 and 3 tie?
+
+   <details><summary>Answer</summary>
+
+   The links list is `[[1, 2, 3], [0], [0], [0, 2]]`.
+
+   ```text
+   Ex 7: pageRank([[1, 2, 3], [0], [0], [0, 2]]) = [0.4423, 0.1628, 0.2320, 0.1628]
+   Ex 7: sum = 1.0000
+   ```
+
+   Home wins: every other page links to it. Page 2 comes second because it
+   gets links from home *and* from page 3. Pages 1 and 3 have the same
+   single incoming link (a third of home's vote), so they get the same
+   score. The ranks add up to 1, as a steady state must.
+
+   </details>
+
 ## Recap
 
 1. A **vector** $\mathbf{v}$ is a `List<double>`; you can add vectors and

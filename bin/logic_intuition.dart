@@ -24,6 +24,7 @@
 //  11. The Cartesian product A × B: nested loops, SQL CROSS JOIN.
 //  12. Venn diagrams and inclusion–exclusion: counting users.
 //  13. Logic = sets = SQL WHERE = permission bitmasks.
+//  14. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -494,5 +495,80 @@ void main() {
   print(
     'need ${perms(need)} ⊆ editor? ${(editor & need) == need}   '
     '⊆ moderator? ${(moderator & need) == need}',
+  );
+
+  // ---------------------------------------------------------------------
+  // 14. EXERCISE ANSWERS
+  // ---------------------------------------------------------------------
+  section('14. Exercise answers');
+  const flags5 = ['a', 'b', 'c', 'd', 'e'];
+  final ex1Rows = truthTable(flags5, (v) => v['a']! && v['b']!).length;
+  final ex1True = minterms(flags5, (v) => v['a']! && v['b']!).length;
+  print('Ex 1: rows = $ex1Rows, rows where a && b = $ex1True');
+
+  final payments = [
+    (id: 'p1', amount: 250, twoFactor: false),
+    (id: 'p2', amount: 1800, twoFactor: true),
+    (id: 'p3', amount: 4200, twoFactor: false),
+    (id: 'p4', amount: 90, twoFactor: true),
+    (id: 'p5', amount: 1000, twoFactor: false),
+  ];
+  final broken = [
+    for (final p in payments)
+      if (!implies(p.amount > 1000, p.twoFactor)) p.id,
+  ];
+  print('Ex 2: payments breaking (amount > 1000) → twoFactor: $broken');
+
+  const ex3Vars = ['expired', 'verified'];
+  bool ex3(Map<String, bool> v) => !(v['expired']! || !v['verified']!);
+  print(
+    'Ex 3: simplified: ${simplifyBoolean(ex3Vars, ex3)}   '
+    'same as !expired && verified? '
+    '${areEquivalent(ex3Vars, ex3, (v) => !v['expired']! && v['verified']!)}   '
+    'same as !expired || verified? '
+    '${areEquivalent(ex3Vars, ex3, (v) => !v['expired']! || v['verified']!)}, '
+    'counterexample '
+    '${findCounterexample(ex3Vars, ex3, (v) => !v['expired']! || v['verified']!)}',
+  );
+
+  const ex4Vars = ['cached', 'stale'];
+  print(
+    'Ex 4: cached && !stale && (stale || !cached) satisfiable? '
+    '${satisfy(ex4Vars, (v) => v['cached']! && !v['stale']! && (v['stale']! || !v['cached']!))}   '
+    'cached || !cached || stale tautology? '
+    '${isTautology(ex4Vars, (v) => v['cached']! || !v['cached']! || v['stale']!)}',
+  );
+
+  final replicaLagMs = [12, 48, 7, 230, 19, 410];
+  bool healthy(int ms) => ms <= 100;
+  print(
+    'Ex 5: ∀ healthy = ${replicaLagMs.every(healthy)}   '
+    '∃ unhealthy = ${replicaLagMs.any((x) => !healthy(x))}   '
+    'witnesses = ${replicaLagMs.where((x) => !healthy(x)).toList()}',
+  );
+
+  final newsletter = {'ana', 'ben', 'cat', 'dev', 'eve'};
+  final unsubscribed = {'ben', 'eve', 'gus'};
+  final sendTo = newsletter.difference(unsubscribed);
+  print(
+    'Ex 6: N ∖ U = ${setText(sendTo)}   |N ∖ U| = ${sendTo.length}   '
+    'N ∩ U = ${setText(newsletter.intersection(unsubscribed))}   '
+    'U ⊆ N? ${newsletter.containsAll(unsubscribed)}',
+  );
+
+  const ios = 1200, web = 800, both = 300;
+  const api = 500, iosApi = 150, webApi = 100, all3 = 40;
+  print(
+    'Ex 7: |I ∪ W| = $ios + $web − $both = ${ios + web - both}   '
+    '|I ∪ W ∪ A| = ${ios + web + api - both - iosApi - webApi + all3}',
+  );
+
+  final testRuns = browsers.length * screens.length * (1 << 3);
+  const role = read | write | admin;
+  const required = read | delete;
+  print(
+    'Ex 8: test runs = ${browsers.length} · ${screens.length} · 2^3 = '
+    '$testRuns   need ${perms(required)} ⊆ role ${perms(role)}? '
+    '${(role & required) == required}   missing = ${perms(required & ~role & 15)}',
   );
 }

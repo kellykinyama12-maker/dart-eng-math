@@ -21,6 +21,7 @@
 //   9. Consequence: (1 + x)^n ≈ 1 + nx for small x.
 //  10. The binomial distribution: flaky tests and replicas, simulated.
 //  11. Overflow: factorials vs the multiplicative nCr.
+//  12. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -371,5 +372,46 @@ void main() {
   print(
     'logNCr(1000000, 500000) = ${fixed(logNCr(1000000, 500000), 1)}'
     '   (C is about 10^${(logNCr(1000000, 500000) / math.ln10).floor()})',
+  );
+
+  // ---------------------------------------------------------------------
+  // 12. EXERCISE ANSWERS
+  //
+  // Every numeric answer in the "Exercises" section of the doc page.
+  // ---------------------------------------------------------------------
+  section('12. Exercise answers');
+  print('Ex 1: orderings of 6 deploys = ${factorial(6)}');
+  final podium = 10 * 9 * 8;
+  print(
+    'Ex 2: podium (ordered) = $podium   finalists (unordered) = '
+    '${nCr(10, 3)}   ratio = ${podium ~/ nCr(10, 3)}',
+  );
+  print(
+    'Ex 3: flag pairs = ${nCr(12, 2)}   flag triples = ${nCr(12, 3)}'
+    '   all on/off configs = ${1 << 12}',
+  );
+  print(
+    'Ex 4: pascalRow(7) = ${pascalRow(7)}   '
+    'coefficient of x^3 in (2x - 1)^5 = ${coefficientOf(2, -1, 5, 3)}',
+  );
+  print(
+    'Ex 5: 20 layers at +0.3%: estimate = '
+    '${fixed(binomialApproximation(0.003, 20), 5)}   exact = '
+    '${fixed(math.pow(1.003, 20), 5)}',
+  );
+  print(
+    'Ex 6: P(flaky test fails at least once in 30 runs) = '
+    '${fixed(binomialAtLeast(30, 1, 0.02))}   check 1 - 0.98^30 = '
+    '${fixed(1 - math.pow(0.98, 30))}',
+  );
+  print(
+    'Ex 7: P(at least 4 of 7 replicas up) = '
+    '${fixed(kOutOfNReliability(4, 7, 0.95), 6)}   '
+    'P(all 7 up) = ${fixed(math.pow(0.95, 7), 6)}',
+  );
+  print(
+    'Ex 8: C(30, 15) via factorials = '
+    '${factorial(30) ~/ (factorial(15) * factorial(15))}   nCr(30, 15) = '
+    '${nCr(30, 15)}   nCrBig(100, 50) = ${nCrBig(100, 50)}',
   );
 }

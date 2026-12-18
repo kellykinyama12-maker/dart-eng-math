@@ -19,6 +19,7 @@
 //   6. The library does the same with formulas.
 //   7. You already use it: Prometheus counters, rate() and increase().
 //   8. And again: probabilities from a CDF.
+//   9. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -208,5 +209,92 @@ void main() {
   print(
     'area under the density from $a to $b = ${fixed(area, 6)}   '
     'CDF(b) − CDF(a) = ${fixed(cdf(b) - cdf(a), 6)}',
+  );
+
+  // ---------------------------------------------------------------------
+  // 9. EXERCISE ANSWERS (doc/fundamental-theorem.md, "Exercises")
+  // ---------------------------------------------------------------------
+  section('9. Exercise answers');
+
+  // Ex 1: prefix sums over daily sign-ups.
+  final signups = [12, 7, 9, 15, 4, 11, 8];
+  final prefix = [0];
+  for (final s in signups) {
+    prefix.add(prefix.last + s);
+  }
+  print('Ex 1: prefix = $prefix');
+  print(
+    '      days 2..5: prefix[6] − prefix[2] = ${prefix[6] - prefix[2]}   '
+    'loop = ${signups.sublist(2, 6).reduce((a, b) => a + b)}',
+  );
+
+  // Ex 2: a counter read twice, 30 minutes apart.
+  const at1000 = 1200, at1030 = 4800;
+  print(
+    'Ex 2: increase = ${at1030 - at1000}   '
+    'average rate = ${(at1030 - at1000) / (30 * 60)} requests/s',
+  );
+
+  // Ex 3: energy from a power draw that ramps up, P(t) = 2 + 0.5t kW.
+  final power = Expr.parse('2 + 0.5*t');
+  print(
+    'Ex 3: F(t) = ${power.antiderivative('t')}   F(4) − F(0) = '
+    '${power.definiteIntegral('t', 0, 4)} kWh   loop with dt = 0.1: '
+    '${fixed(riemannSum((t) => 2 + 0.5 * t, 0, 4, 40, rule: RiemannRule.left), 2)} kWh',
+  );
+
+  // Ex 4: displacement vs distance for v(t) = 3t² − 12.
+  double position(double t) => t * t * t - 12 * t;
+  final displacement = position(3) - position(0);
+  final distance =
+      (position(2) - position(0)).abs() + (position(3) - position(2)).abs();
+  print('Ex 4: displacement = $displacement m   distance = $distance m');
+
+  // Ex 5: Part 1 with no formula for F: d/dx ∫₀ˣ e^(−t²) dt at x = 1.
+  double bell(double t) => math.exp(-t * t);
+  double bellTotal(double x) => adaptiveSimpson(bell, 0, x);
+  const h5 = 1e-4;
+  print(
+    'Ex 5: A(1) = ${fixed(bellTotal(1), 6)}   slope of A at 1 = '
+    '${fixed((bellTotal(1 + h5) - bellTotal(1 - h5)) / (2 * h5), 6)}   '
+    'e^(−1) = ${fixed(bell(1), 6)}',
+  );
+
+  // Ex 6: a summed-area table (2D prefix sums) on a 4 × 5 grid.
+  final grid = [
+    [3, 1, 4, 1, 5],
+    [9, 2, 6, 5, 3],
+    [5, 8, 9, 7, 9],
+    [3, 2, 3, 8, 4],
+  ];
+  final rows = grid.length, cols = grid[0].length;
+  final sat = List.generate(rows + 1, (_) => List.filled(cols + 1, 0));
+  for (var i = 0; i < rows; i++) {
+    for (var j = 0; j < cols; j++) {
+      sat[i + 1][j + 1] =
+          grid[i][j] + sat[i][j + 1] + sat[i + 1][j] - sat[i][j];
+    }
+  }
+  // Rows 1..2 and columns 1..3 (0-based, inclusive).
+  final fromTable = sat[3][4] - sat[1][4] - sat[3][1] + sat[1][1];
+  var brute = 0;
+  for (var i = 1; i <= 2; i++) {
+    for (var j = 1; j <= 3; j++) {
+      brute += grid[i][j];
+    }
+  }
+  print(
+    'Ex 6: S[3][4] − S[1][4] − S[3][1] + S[1][1] = ${sat[3][4]} − '
+    '${sat[1][4]} − ${sat[3][1]} + ${sat[1][1]} = $fromTable   '
+    'brute force = $brute',
+  );
+
+  // Ex 7: latency with mean 200 ms (rate 5 per second): P(0.1 < T < 0.3).
+  double latencyCdf(double t) => 1 - math.exp(-5 * t);
+  print(
+    'Ex 7: CDF(0.3) − CDF(0.1) = ${fixed(latencyCdf(0.3), 6)} − '
+    '${fixed(latencyCdf(0.1), 6)} = '
+    '${fixed(latencyCdf(0.3) - latencyCdf(0.1), 6)}   area by loop = '
+    '${fixed(riemannSum((t) => 5 * math.exp(-5 * t), 0.1, 0.3, 1000), 6)}',
   );
 }

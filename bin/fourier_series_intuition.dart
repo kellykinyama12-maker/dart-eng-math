@@ -77,7 +77,8 @@ void main() {
   for (final t in [0.0, 6.0, 12.0, 18.0, 24.0]) {
     print(
       't = ${t.toStringAsFixed(0).padLeft(2)} h  angle ωt = '
-      '${fixed(w * t, 3)} rad  cos(ωt) = ${fixed(math.cos(w * t), 3)}',
+      '${fixed(w * t, 3)} rad  cos(ωt) = ${fixed(math.cos(w * t), 3)}'
+      '${t == period ? '    <- back to the start' : ''}',
     );
   }
 

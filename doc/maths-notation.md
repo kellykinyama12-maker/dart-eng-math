@@ -680,6 +680,139 @@ it's almost always an abbreviation of a word; search for its name.
 | Hashing, cryptography | $a \equiv b \pmod n$, $\lvert S\rvert$ | `%`, bucket counts ([number-theory.md](number-theory.md)) |
 | Graphics, signals | $\theta$, $\omega$, $\varphi$, $e^{i\theta}$, $\pi$ | angles, frequencies, rotations ([euler-formula.md](euler-formula.md)) |
 
+## Exercises
+
+Every computed answer is printed in section 11 of the script.
+
+1. A job runner waits $2i + 1$ seconds before retry number $i$. How long
+   does it wait in total over $\sum_{i=1}^{4} (2i + 1)$, that is, four
+   retries?
+
+   <details><summary>Answer</summary>
+
+   Unroll the loop: $i = 1, 2, 3, 4$ gives $3, 5, 7, 9$. The top bound is
+   inclusive, so retry 4 counts.
+
+   ```text
+   Ex 1: Σ_{i=1}^{4} (2i + 1) = 3 + 5 + 7 + 9 = 24 s
+   ```
+
+   </details>
+
+2. A search returns 437 hits, shown 20 per page. How many pages are
+   there? Hit number 250 (counting from 0) lands on which page, and in
+   which slot of that page?
+
+   <details><summary>Answer</summary>
+
+   A partly filled last page still counts, so round up:
+   $\lceil 437/20\rceil$. The page is $\lfloor 250/20\rfloor + 1$ (pages
+   numbered from 1) and the slot is $250 \bmod 20$ (slots from 0).
+
+   ```text
+   Ex 2: pages = ⌈437/20⌉ = 22,  item 250: page ⌊250/20⌋ + 1 = 13, slot 250 mod 20 = 10
+   ```
+
+   </details>
+
+3. A request passes through a load balancer, an API and a database in
+   series, with availabilities $a_1 = 0.999$, $a_2 = 0.995$,
+   $a_3 = 0.99$. The whole chain is up only when all three are, so its
+   availability is $\prod_{i=1}^{3} a_i$. Evaluate it and turn the
+   remainder into hours of downtime per year.
+
+   <details><summary>Answer</summary>
+
+   $\prod$ is a loop that starts at 1 and multiplies. The downtime is
+   $(1 - \prod a_i) \times 365 \times 24$ hours.
+
+   ```text
+   Ex 3: ∏ a_i = 0.999 · 0.995 · 0.99 = 0.984065  (downtime ≈ 139.6 h/year)
+   ```
+
+   </details>
+
+4. User ids 1 to 50 are spread over 7 shards by $x \bmod 7$. Write out
+   $\lbrace x \in \lbrace 1, \dots, 50\rbrace \mid x \bmod 7 = 3\rbrace$, the ids on shard 3,
+   and give its size $\lvert S\rvert$.
+
+   <details><summary>Answer</summary>
+
+   Set-builder is a collection-`for` with an `if`: keep each id whose
+   remainder is 3. They are 7 apart, starting at 3.
+
+   ```text
+   Ex 4: { x ∈ 1..50 | x mod 7 = 3 } = {3, 10, 17, 24, 31, 38, 45},  |S| = 7
+   ```
+
+   </details>
+
+5. A health probe collected the status codes $[200, 201, 503, 200, 429]$.
+   Decide: (a) $\forall c: c < 500$; (b) $\exists c: c = 429$;
+   (c) $\forall c: c \ge 500 \Rightarrow c = 503$.
+
+   <details><summary>Answer</summary>
+
+   (a) is `every` and one witness, 503, makes it false. (b) is `any`.
+   (c) checks `!(c >= 500) || c == 503` for every code: only 503 has
+   $c \ge 500$, and it satisfies the right-hand side.
+
+   ```text
+   Ex 5: ∀c: c < 500 → false (witness 503),  ∃c: c = 429 → true,  ∀c: c ≥ 500 ⇒ c = 503 → true
+   ```
+
+   </details>
+
+6. A checkout has $\mathit{vat}(x) = 1.2x$ and
+   $\mathit{discount}(x) = x - 5$. Compute
+   $(\mathit{vat} \circ \mathit{discount})(50)$ and
+   $(\mathit{discount} \circ \mathit{vat})(50)$, then
+   $\mathit{vat}^{-1}(54)$.
+
+   <details><summary>Answer</summary>
+
+   The right-hand function runs first. Discount then tax:
+   $1.2 \times 45$. Tax then discount: $60 - 5$. The inverse divides by
+   1.2 and recovers the pre-tax price.
+
+   ```text
+   Ex 6: (vat ∘ discount)(50) = 54.00,  (discount ∘ vat)(50) = 55.00,  vat⁻¹(54) = 45.00
+   ```
+
+   </details>
+
+7. A sorted table holds 5000 rows. What is the worst-case number of
+   comparisons for binary search, $\lceil \log_2 5000\rceil$, and how many
+   bits does a row id need?
+
+   <details><summary>Answer</summary>
+
+   $2^{12} = 4096 < 5000 \le 8192 = 2^{13}$, so $\log_2 5000$ is a little
+   over 12, and rounding up gives both answers.
+
+   ```text
+   Ex 7: ⌈log₂ 5000⌉ = 13,  bitsNeeded(5000) = 13,  log₂ 5000 = 12.2877
+   ```
+
+   </details>
+
+8. A dashboard reports the "mean absolute deviation"
+   $\frac{1}{n}\sum_{i=1}^{n} \lvert x_i - \mu\rvert$ of the ping times
+   $x = [40, 55, 70, 35]$ ms. Decode it inside out, evaluate it, and
+   compare it with $\sigma$.
+
+   <details><summary>Answer</summary>
+
+   $\mu$ is the mean; subtract it from each $x_i$, take `abs`, sum with
+   a loop, divide by $n = 4$. $\sigma$ squares before averaging, which
+   weights the 20 ms outlier more, so it comes out larger.
+
+   ```text
+   Ex 8: μ = 50.0,  |x_i − μ| = [10.0, 5.0, 20.0, 15.0],  (1/n) Σ |x_i − μ| = 12.5,  σ = 13.6931
+   ```
+
+   </details>
+
 ## Recap
 
 1. **Most symbols are abbreviations of words**: $\Sigma$ = Sum,

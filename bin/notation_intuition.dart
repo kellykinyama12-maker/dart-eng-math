@@ -20,6 +20,7 @@
 //   8. Greek letters at work: μ, σ, λ, Δ, α, ε.
 //   9. log, ln, log₂ and e.
 //  10. Decoding a whole formula: the standard deviation.
+//  11. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -388,6 +389,75 @@ void main() {
   print(
     'library standardDeviation(xs, sample: false) = '
     '${fixed(standardDeviation(xs, sample: false))}',
+  );
+
+  // ---------------------------------------------------------------------
+  // 11. EXERCISE ANSWERS
+  // ---------------------------------------------------------------------
+  section('11. Exercise answers');
+  var backoff = 0;
+  for (var i = 1; i <= 4; i++) {
+    backoff += 2 * i + 1;
+  }
+  print('Ex 1: Σ_{i=1}^{4} (2i + 1) = 3 + 5 + 7 + 9 = $backoff s');
+
+  const results = 437, perPage = 20, item = 250;
+  print(
+    'Ex 2: pages = ⌈$results/$perPage⌉ = ${(results / perPage).ceil()},  '
+    'item $item: page ⌊$item/$perPage⌋ + 1 = ${(item / perPage).floor() + 1}, '
+    'slot $item mod $perPage = ${item % perPage}',
+  );
+
+  final availability = [0.999, 0.995, 0.99];
+  var chain = 1.0;
+  for (final a in availability) {
+    chain *= a;
+  }
+  print(
+    'Ex 3: ∏ a_i = ${availability.join(' · ')} = ${fixed(chain, 6)}  '
+    '(downtime ≈ ${fixed((1 - chain) * 365 * 24, 1)} h/year)',
+  );
+
+  final shard3 = {
+    for (var id = 1; id <= 50; id++)
+      if (id % 7 == 3) id,
+  };
+  print('Ex 4: { x ∈ 1..50 | x mod 7 = 3 } = $shard3,  |S| = ${shard3.length}');
+
+  final codes = [200, 201, 503, 200, 429];
+  print(
+    'Ex 5: ∀c: c < 500 → ${codes.every((c) => c < 500)} '
+    '(witness ${codes.firstWhere((c) => c >= 500)}),  '
+    '∃c: c = 429 → ${codes.any((c) => c == 429)},  '
+    '∀c: c ≥ 500 ⇒ c = 503 → ${codes.every((c) => c < 500 || c == 503)}',
+  );
+
+  double vat(double x) => x * 1.2;
+  double discount(double x) => x - 5;
+  double vatInverse(double y) => y / 1.2;
+  print(
+    'Ex 6: (vat ∘ discount)(50) = ${fixed(vat(discount(50)), 2)},  '
+    '(discount ∘ vat)(50) = ${fixed(discount(vat(50)), 2)},  '
+    'vat⁻¹(54) = ${fixed(vatInverse(54), 2)}',
+  );
+
+  print(
+    'Ex 7: ⌈log₂ 5000⌉ = ${log2(5000).ceil()},  '
+    'bitsNeeded(5000) = ${bitsNeeded(5000)},  '
+    'log₂ 5000 = ${fixed(log2(5000))}',
+  );
+
+  final ping = [40, 55, 70, 35];
+  final pingMean = mean(ping);
+  var absTotal = 0.0;
+  for (final v in ping) {
+    absTotal += (v - pingMean).abs();
+  }
+  print(
+    'Ex 8: μ = $pingMean,  |x_i − μ| = '
+    '${[for (final v in ping) (v - pingMean).abs()]},  '
+    '(1/n) Σ |x_i − μ| = ${absTotal / ping.length},  '
+    'σ = ${fixed(standardDeviation(ping, sample: false))}',
   );
 }
 

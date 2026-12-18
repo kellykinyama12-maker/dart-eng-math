@@ -517,6 +517,140 @@ as many samples.
 
 More examples and the full API are in [statistics.md](statistics.md).
 
+## Exercises
+
+Every numeric answer is printed in section 13 of the script.
+
+1. Five CI builds took 42, 38, 45, 40 and 300 seconds (one hit a cold
+   cache). What are the mean and the median? Which one should a dashboard
+   headline as "a typical build"?
+
+   <details><summary>Answer</summary>
+
+   The mean is $465 / 5$; the median is the middle value once sorted
+   (38, 40, **42**, 45, 300):
+
+   ```text
+   Ex 1: build times [42, 38, 45, 40, 300] s   mean = 93.0   median = 42.0
+   ```
+
+   One slow outlier more than doubles the mean, and no build actually took
+   about 93 s. The median describes the typical build; report the outlier
+   separately (as a high percentile).
+
+   </details>
+
+2. Five API responses had payload sizes 4, 8, 6, 5 and 7 KB. Compute the
+   sample variance and standard deviation by hand, then the population
+   version.
+
+   <details><summary>Answer</summary>
+
+   $\bar x = 30/5 = 6$. Deviations are $-2, 2, 0, -1, 1$; squared they are
+   $4, 4, 0, 1, 1$, summing to 10. Divide by $n - 1 = 4$ for the sample and
+   by $n = 5$ for the population:
+
+   ```text
+   Ex 2: payloads [4, 8, 6, 5, 7] KB   x̄ = 6.0   s² = 2.5000   s = 1.5811   σ² (÷n) = 2.0000
+   ```
+
+   </details>
+
+3. A client retries a request up to 3 times in total. Each attempt
+   succeeds with probability 0.9, independently. What is the expected number
+   of attempts per request?
+
+   <details><summary>Answer</summary>
+
+   One attempt with probability 0.9; two when the first fails and the
+   second works, $0.1 \times 0.9 = 0.09$; three whenever the first two fail,
+   $0.1^2 = 0.01$, whatever the third does. So
+   $E[X] = 1(0.9) + 2(0.09) + 3(0.01)$:
+
+   ```text
+   Ex 3: E[attempts] with up to 3 tries = 1.1100
+   ```
+
+   Retries add 11% load on average, which is cheap. In an outage, when
+   success drops towards 0, the same policy triples the load.
+
+   </details>
+
+4. Out of 200 deploys, 50 went out on a Friday. 10 of the Friday deploys
+   and 15 of the others were rolled back. Find $P(\text{rollback})$,
+   $P(\text{rollback} \mid \text{Friday})$ and
+   $P(\text{Friday} \mid \text{rollback})$. Are day and rollback
+   independent?
+
+   <details><summary>Answer</summary>
+
+   Count rows: 25 rollbacks of 200; 10 of the 50 Friday rows; 10 of the 25
+   rollback rows.
+
+   ```text
+   Ex 4: P(rollback) = 0.1250   P(rollback | friday) = 0.2000   P(friday | rollback) = 0.4000
+         P(friday and rollback) = 0.0500   P(friday)·P(rollback) = 0.0313
+   ```
+
+   Not independent: a Friday deploy is rolled back 20% of the time against
+   12.5% overall, and the joint probability is not the product.
+
+   </details>
+
+5. A fraud model flags 98% of fraudulent payments and 2% of legitimate
+   ones. 0.5% of payments are fraud. When it flags a payment, how likely is
+   it to be fraud?
+
+   <details><summary>Answer</summary>
+
+   Imagine 100,000 payments: 500 are fraud, of which 490 get flagged;
+   99,500 are legitimate, of which 1,990 get flagged.
+
+   ```text
+   Ex 5: per 100000 payments: flagged fraud = 490   flagged legit = 1990   P(fraud | flagged) = 0.1976
+   ```
+
+   Only about one flag in five is real, despite "98% accurate". The low base
+   rate means legitimate payments supply most of the flags.
+
+   </details>
+
+6. A health check's latency is roughly normal with $\mu = 200$ ms and
+   $\sigma = 15$ ms. You alert when a reading exceeds 245 ms. What is the
+   z-score of the threshold, and with 10,000 healthy checks a day, how many
+   false alarms do you expect?
+
+   <details><summary>Answer</summary>
+
+   $z = (245 - 200)/15 = 3$. The area to the right of 3 is
+   `1 - normalCdf(3)`:
+
+   ```text
+   Ex 6: z = 3.0   P(Z > 3) = 0.00135   expected false alarms in 10000 checks = 13.5
+   ```
+
+   About 13 pages a day from a healthy service. Either raise the threshold or
+   require several consecutive breaches.
+
+   </details>
+
+7. One benchmark run of a function has a standard deviation of 12 ms. What
+   is the standard error of the mean of 16 runs? How many runs do you need to
+   get it down to 1.5 ms?
+
+   <details><summary>Answer</summary>
+
+   The spread of an average is $\sigma/\sqrt n$, so 16 runs give
+   $12/4$. Solving $12/\sqrt n = 1.5$ gives $\sqrt n = 8$:
+
+   ```text
+   Ex 7: standard error with 16 runs = 3.0 ms   runs for 1.5 ms = (12 / 1.5)² = 64
+   ```
+
+   Halving the error from 3 ms to 1.5 ms takes 4 times as many runs.
+
+   </details>
+
 ## Recap
 
 1. $\bar x$ is the mean of your sample; $\mu$ is the true mean of

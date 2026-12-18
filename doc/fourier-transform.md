@@ -210,10 +210,13 @@ spectra. The script checks each one numerically.
 | **convolve**: $f * g$ | $F\cdot G$ | see below |
 | stretch in time by $a$ | squash $F$ by $a$ | section 4 |
 
+Delay, derivative and convolution, from sections 4, 5 and 6 of the script's
+output:
+
 ```text
-4. ω=1.0  |F| = 0.9589 -> 0.9589   phase 0.000 -> -3.000  (expected −ω·t₀ = -3.000)
-5. ω=1.3  F{f′} = 0.0000 + 1.3998i   iω·F{f} = 0.0000 + 1.3998i
-6. ω=2.5  F{triangle} = 0.5764   F{pulse}² = 0.5764
+ω=1.0  |F| = 0.9589 -> 0.9589   phase 0.000 -> -3.000  (expected −ω·t₀ = -3.000)
+ω=1.3  F{f′} = 0.0000 + 1.3998i   iω·F{f} = 0.0000 + 1.3998i
+ω=2.5  F{triangle} = 0.5764   F{pulse}² = 0.5764
 ```
 
 **Delay → phase only.** Shifting a recording in time doesn't change which
@@ -326,6 +329,151 @@ that is equally compact in time and frequency.)
 | continuous, starts at 0, may grow | Laplace transform | complex $s = \sigma + i\omega$ | `Expr.laplace`, `RationalFunction` ([laplace-transform.md](laplace-transform.md)) |
 | $N$ samples (treated as periodic) | DFT / FFT | $N$ bins | `dft`, `fft` ([fourier.md](fourier.md)) |
 | samples, may grow | z-transform | complex $z$ | [engineering-math-for-cs.md](engineering-math-for-cs.md#15-laplace-and-z-transforms) |
+
+## Why developers care
+
+| Where | What the Fourier transform does there |
+|---|---|
+| Audio fingerprinting (Shazam-style search) | matches peaks of $\lvert F\rvert$, which a time delay can't change (section 5) |
+| Spectrograms, speech and music ML | short windowed transforms show which frequencies are present over time; window length trades timing against pitch (section 4) |
+| Filters, equalisers, denoising | multiply the spectrum by a mask $H(\omega)$ instead of convolving in time (section 6) |
+| Networking, radio, clock design | time–bandwidth: shorter symbols and sharper edges need wider channels (section 4) |
+| Image blur, big-number and polynomial multiplication | convolution becomes element-wise multiplication, $O(n\log n)$ with the FFT (section 5) |
+| Compression (MP3, AAC, JPEG) | keep the strong frequency components and drop the weak or inaudible ones |
+
+## Exercises
+
+Every numeric answer is printed in section 10 ("Exercise answers") of the
+script.
+
+1. A serial link sends each bit as a rectangular pulse 2 ms wide. Where is
+   the first zero of its spectrum, in rad/s and in Hz?
+
+   <details><summary>Answer</summary>
+
+   Section 4: the first zero sits at $\omega = 2\pi/\text{width}$. Divide
+   by $2\pi$ for Hz, which gives $1/\text{width}$. The script also
+   evaluates the transform numerically at that frequency.
+
+   ```text
+   Ex 1: first zero at ω = 3141.59 rad/s = 500.0 Hz; numeric |F| there = 0.000000
+   ```
+
+   </details>
+
+2. A traffic spike ramps from 0 to 200 requests/s over 2 s, then back to
+   0 over the next 2 s (a triangle). What is $F(0)$ and what does it mean?
+
+   <details><summary>Answer</summary>
+
+   At $\omega = 0$ the probe doesn't spin, so $F(0) = \int f\,dt$: the
+   area under the rate curve, i.e. the total number of requests. A
+   triangle of base 4 and height 200 has area $\frac12\cdot4\cdot200$.
+
+   ```text
+   Ex 2: F(0) = 400.0000 requests
+   ```
+
+   </details>
+
+3. A recording is replayed 0.25 s late. What happens to its 3 Hz
+   component? Check it numerically on a short blip.
+
+   <details><summary>Answer</summary>
+
+   3 Hz is $\omega = 6\pi$. A delay of $t_0$ multiplies $F$ by
+   $e^{-i\omega t_0}$: the magnitude stays the same and the angle turns by
+   $-\omega t_0 = -1.5\pi$, which is the same direction as $+\pi/2$. The
+   ratio of delayed to original transforms shows exactly that.
+
+   ```text
+   Ex 3: ω = 18.850 rad/s, −ω·t₀ = -4.7124 rad (wrapped 1.5708); numeric: |ratio| = 1.0000, angle = 1.5708
+   ```
+
+   </details>
+
+4. A tuner app records 2 s of audio at 8 kHz. How finely can it resolve
+   frequency, and how long must it listen to tell 440 Hz from 440.3 Hz?
+   What does `dominantFrequency` report for a pure 440 Hz tone?
+
+   <details><summary>Answer</summary>
+
+   A recording of length $T$ has bin spacing $1/T$ Hz (section 9), so
+   separating tones 0.3 Hz apart needs $T \ge 1/0.3$ s. `dominantFrequency`
+   zero-pads 16000 samples to 16384, so its bins are $8000/16384$ Hz apart
+   and it returns the nearest bin, not exactly 440.
+
+   ```text
+   Ex 4: 16000 samples, bin spacing 1/T = 0.5000 Hz; to split 0.3 Hz need T ≥ 3.3333 s; dominantFrequency = 439.9414 Hz
+   ```
+
+   </details>
+
+5. A latency metric has a slow 0.01 Hz trend plus 0.5 Hz jitter with 1%
+   of the trend's amplitude. An alert fires on the *rate of change*. After
+   differentiating, how big is the jitter relative to the trend?
+
+   <details><summary>Answer</summary>
+
+   Differentiation multiplies each component by $i\omega$ (section 5), so
+   the ratio grows by $0.5/0.01$. Jitter that was 1% of the signal becomes
+   half of it: smooth before you differentiate.
+
+   ```text
+   Ex 5: noise/trend before = 0.0100, after d/dt = 0.5000 (×50)
+   ```
+
+   </details>
+
+6. An exponential moving average has impulse response $e^{-2t}$ for
+   $t \ge 0$. At what $\omega$ does its gain fall to half the DC gain?
+
+   <details><summary>Answer</summary>
+
+   From section 7, $\lvert F\rvert = 1/\sqrt{a^2 + \omega^2}$. Half of
+   $1/a$ means $a^2 + \omega^2 = 4a^2$, so $\omega = a\sqrt3$. The
+   numeric transform agrees.
+
+   ```text
+   Ex 6: |F| halves at ω = a√3 = 3.4641 rad/s; numeric |F(0)| = 0.5000, |F(3.4641)| = 0.2500
+   ```
+
+   </details>
+
+7. Smooth the metric `[4, 8, 6, 10, 2]` with a 3-point moving average
+   using `convolve` (FFT-based). What comes out, and which values are full
+   averages?
+
+   <details><summary>Answer</summary>
+
+   Convolving with `[1/3, 1/3, 1/3]` gives $5 + 3 - 1 = 7$ outputs. The
+   middle three, where the window fully overlaps the data, are the real
+   averages: $(4+8+6)/3$, $(8+6+10)/3$, $(6+10+2)/3$. The ends are
+   partial overlaps (edge effects).
+
+   ```text
+   Ex 7: 1.3333, 4.0000, 6.0000, 8.0000, 6.0000, 4.0000, 0.6667
+   ```
+
+   </details>
+
+8. A spectrogram uses a Gaussian window $e^{-t^2/(2\sigma^2)}$. Its
+   transform is another Gaussian, $\sigma\sqrt{2\pi}\,e^{-\sigma^2\omega^2/2}$.
+   At what $\omega$ does the window's spectrum fall to half its peak for
+   $\sigma = 0.05$ s and for $\sigma = 0.5$ s?
+
+   <details><summary>Answer</summary>
+
+   Solve $e^{-\sigma^2\omega^2/2} = \frac12$: $\omega = \sqrt{2\ln2}/\sigma$.
+   A window 10× longer gives a spectrum 10× narrower, sharper pitch at
+   the cost of blurrier timing (section 4).
+
+   ```text
+   Ex 8: σ = 0.05 s  |F| halves at ω = 23.5482 rad/s (3.7478 Hz)  numeric ratio = 0.5000
+   Ex 8: σ = 0.5  s  |F| halves at ω =  2.3548 rad/s (0.3748 Hz)  numeric ratio = 0.5000
+   ```
+
+   </details>
 
 ## Recap
 

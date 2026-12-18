@@ -19,6 +19,7 @@
 //   5. Why a circle: multiplying by i turns 90°, so velocity ⟂ position.
 //   6. Payoffs: e^(iπ) = −1, angle-addition identities, cos and sin from
 //      spins, rotation in one multiply, roots of unity.
+//   7. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -49,7 +50,9 @@ void main() {
   section('1. Powers of i repeat every 4');
   var power = const Complex(1);
   for (var n = 0; n <= 8; n++) {
-    print('i^$n = ${complex(power, 0)}');
+    print(
+      'i^$n = ${complex(power, 0)}${n == 4 ? '      <- back to the start' : ''}',
+    );
     power = power * i;
   }
 
@@ -196,4 +199,90 @@ void main() {
     );
   }
   print('sum of all 8 roots = ${total.cleaned()}  (they cancel: FFT twiddles)');
+
+  // ---------------------------------------------------------------------
+  // 7. EXERCISE ANSWERS (doc/euler-formula.md, "Exercises")
+  // ---------------------------------------------------------------------
+  section('7. Exercise answers');
+  String c4(Complex z) => complex(z, 4).trim();
+
+  var iPower = const Complex(1);
+  for (var n = 0; n < 2027; n++) {
+    iPower = iPower * i;
+  }
+  print(
+    'Ex 1: i^2027 = ${complex(iPower, 0).trim()}   (2027 mod 4 = '
+    '${2027 % 4})',
+  );
+
+  final turned = const Complex(2, 1) * Complex.polar(1, math.pi / 6);
+  print('Ex 2: (2 + 1i)·e^(iπ/6) = ${c4(turned)}');
+
+  const stick = Complex(-3, 3);
+  print(
+    'Ex 3: r = ${fixed(stick.modulus, 4)}, θ = ${fixed(stick.argument, 4)} '
+    'rad (${fixed(stick.argument * 180 / math.pi, 2)}°)',
+  );
+
+  const phasor = Complex(3, 4); // 3·e^(i·0) + 4·e^(iπ/2)
+  var sampledPeak = 0.0;
+  for (var k = 0; k < 100000; k++) {
+    final t = 2 * math.pi * k / 100000;
+    sampledPeak = math.max(
+      sampledPeak,
+      3 * math.cos(t) + 4 * math.cos(t + math.pi / 2),
+    );
+  }
+  print(
+    'Ex 4: amplitude = ${fixed(phasor.modulus, 4)}, phase = '
+    '${fixed(phasor.argument, 4)} rad '
+    '(${fixed(phasor.argument * 180 / math.pi, 2)}°), '
+    'sampled peak = ${fixed(sampledPeak, 4)}',
+  );
+
+  const frames = 360;
+  var naive = const Complex(1), exact = const Complex(1);
+  final nudge = Complex(1, 2 * math.pi / frames);
+  final spin = Complex.polar(1, 2 * math.pi / frames);
+  for (var k = 0; k < frames; k++) {
+    naive = naive * nudge;
+    exact = exact * spin;
+  }
+  print(
+    'Ex 5: after 360 frames: naive |z| = ${fixed(naive.modulus, 4)} '
+    '(${fixed((naive.modulus - 1) * 100, 2)}% too far out), '
+    'e^(iθ/n) steps |z| = ${fixed(exact.modulus, 4)}',
+  );
+
+  final target = Complex.polar(1, math.pi);
+  var partial = const Complex(0), nextTerm = const Complex(1);
+  var terms = 0;
+  while ((partial - target).modulus >= 1e-6) {
+    partial = partial + nextTerm;
+    terms++;
+    nextTerm = nextTerm * const Complex(0, math.pi) / Complex(terms);
+  }
+  print(
+    'Ex 6: θ = π needs $terms terms (up to n = ${terms - 1}); error = '
+    '${(partial - target).modulus.toStringAsExponential(2)}',
+  );
+
+  Complex neutral(double ia, double ib, double ic) =>
+      Complex(ia) +
+      Complex.polar(ib, 2 * math.pi / 3) +
+      Complex.polar(ic, 4 * math.pi / 3);
+  final balanced = neutral(10, 10, 10), unbalanced = neutral(10, 7, 10);
+  print(
+    'Ex 7: balanced neutral |I| = ${fixed(balanced.modulus, 4)} A; '
+    'phase B at 7 A: I = ${c4(unbalanced)}, '
+    '|I| = ${fixed(unbalanced.modulus, 4)} A',
+  );
+
+  const decay = 0.5, omega = 2.0, at = 3.0;
+  final spring = Complex.polar(math.exp(-decay * at), omega * at);
+  print(
+    'Ex 8: z(3) = ${c4(spring)}, |z| = ${fixed(spring.modulus, 4)}, '
+    'turns = ${fixed(omega * at / (2 * math.pi), 4)}, '
+    '|z| < 1% after t = ${fixed(math.log(100) / decay, 4)} s',
+  );
 }

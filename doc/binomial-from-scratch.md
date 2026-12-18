@@ -477,6 +477,139 @@ Details in
 | Count grid paths, lottery odds, poker hands, hash collisions | $\binom{n}{k}$; `latticePaths` |
 | Compute big counts safely | multiplicative `nCr`, `nCrBig`, `logNCr`; never raw factorials |
 
+## Exercises
+
+Every numeric answer is printed in section 12 of the script.
+
+1. A release train ships 6 services, one at a time. In how many different
+   orders could the deploy queue run?
+
+   <details><summary>Answer</summary>
+
+   Any of 6 can go first, then any of the remaining 5, and so on:
+   $6! = 6\cdot5\cdot4\cdot3\cdot2\cdot1$.
+
+   ```text
+   Ex 1: orderings of 6 deploys = 720
+   ```
+
+   </details>
+
+2. Ten teams enter an internal hackathon. How many ways are there to award
+   gold, silver and bronze? How many ways to pick 3 unranked finalists? Why
+   is one exactly 6 times the other?
+
+   <details><summary>Answer</summary>
+
+   The podium is ordered: $_{10}P_3 = 10\cdot9\cdot8$. Finalists are a
+   group, so divide out the $3! = 6$ orders each group can be ranked in:
+   $\binom{10}{3}$.
+
+   ```text
+   Ex 2: podium (ordered) = 720   finalists (unordered) = 120   ratio = 6
+   ```
+
+   </details>
+
+3. A service has 12 boolean feature flags. A test plan wants one test for
+   every pair of flags switched on together, and a stricter plan wants
+   every triple. How many tests does each need? How many on/off
+   configurations exist in total?
+
+   <details><summary>Answer</summary>
+
+   Pairs are $\binom{12}{2}$, triples $\binom{12}{3}$. Every flag is
+   independently on or off, so all configurations number $2^{12}$, which is
+   also $\sum_k\binom{12}{k}$ (section 8).
+
+   ```text
+   Ex 3: flag pairs = 66   flag triples = 220   all on/off configs = 4096
+   ```
+
+   </details>
+
+4. Read row 7 of Pascal's triangle. Then find the coefficient of $x^3$ in
+   $(2x - 1)^5$.
+
+   <details><summary>Answer</summary>
+
+   Row 7 holds $\binom{7}{0}$ to $\binom{7}{7}$. For $(2x - 1)^5$ the $x^3$
+   term picks $2x$ from 3 brackets and $-1$ from the other 2:
+   $\binom{5}{3}\cdot2^3\cdot(-1)^2 = 10\cdot8\cdot1$. In code that is
+   `coefficientOf(2, -1, 5, 3)`.
+
+   ```text
+   Ex 4: pascalRow(7) = [1, 7, 21, 35, 35, 21, 7, 1]   coefficient of x^3 in (2x - 1)^5 = 80
+   ```
+
+   </details>
+
+5. Each of 20 middleware layers adds 0.3% to request latency. Estimate the
+   total slowdown factor with $(1 + x)^n \approx 1 + nx$, then compare
+   with the exact value.
+
+   <details><summary>Answer</summary>
+
+   Estimate: $1 + 20\times0.003 = 1.06$, a 6% slowdown. The exact
+   $1.003^{20}$ is slightly bigger because the dropped
+   $\binom{20}{2}x^2$ term and beyond are all positive.
+
+   ```text
+   Ex 5: 20 layers at +0.3%: estimate = 1.06000   exact = 1.06174
+   ```
+
+   </details>
+
+6. A flaky test fails on 2% of runs, independently. CI runs it 30 times a
+   day. What is the chance of seeing at least one red build from it on a
+   given day?
+
+   <details><summary>Answer</summary>
+
+   "At least one failure" is the complement of "no failures":
+   $1 - 0.98^{30}$. The library call `binomialAtLeast(30, 1, 0.02)` agrees.
+   A "rare" 2% flake turns up on almost half of all days.
+
+   ```text
+   Ex 6: P(flaky test fails at least once in 30 runs) = 0.4545   check 1 - 0.98^30 = 0.4545
+   ```
+
+   </details>
+
+7. A cluster has 7 replicas, each up 95% of the time, independently. It
+   stays available while a majority (at least 4) is up. What is its
+   availability? Compare with a design that needs all 7.
+
+   <details><summary>Answer</summary>
+
+   Sum the binomial probabilities for $k = 4, 5, 6, 7$ up, i.e.
+   `kOutOfNReliability(4, 7, 0.95)`. Needing all 7 is just $0.95^7$.
+
+   ```text
+   Ex 7: P(at least 4 of 7 replicas up) = 0.999806   P(all 7 up) = 0.698337
+   ```
+
+   </details>
+
+8. A junior engineer computes $\binom{30}{15}$ as
+   `factorial(30) ~/ (factorial(15) * factorial(15))` with 64-bit ints.
+   What comes out, what is the right answer, and how would you get
+   $\binom{100}{50}$?
+
+   <details><summary>Answer</summary>
+
+   $30!$ is far past the 64-bit limit, so it wraps and the result is
+   garbage. The multiplicative `nCr` keeps every intermediate small and
+   gets it right. $\binom{100}{50}$ is about $10^{29}$, too big for any
+   `int`, so use `nCrBig`. See
+   [section 11](#11-overflow-dont-compute-factorials).
+
+   ```text
+   Ex 8: C(30, 15) via factorials = 9   nCr(30, 15) = 155117520   nCrBig(100, 50) = 100891344545564193334812497256
+   ```
+
+   </details>
+
 ## Recap
 
 1. $n!$ counts orderings of $n$ things; $0! = 1$ (one empty arrangement).

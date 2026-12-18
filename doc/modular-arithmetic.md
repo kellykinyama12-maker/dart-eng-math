@@ -466,6 +466,153 @@ LCG x = (4x + 2) mod 16: [2, 10, 10, 10, 10, 10, 10, 10]   (stuck: bad constants
 | Cryptography | RSA, Diffie–Hellman, elliptic curves and TLS all rely on `modPow`, `modInverse` and big primes |
 | Competitive programming | "print the answer mod $10^9 + 7$" is section 4: reduce after every step |
 
+## Exercises
+
+Every numeric answer is printed in section 14 of the script.
+
+1. A log ring buffer has 12 slots and its write head sits at index 9.
+   Where is the head after 30 more writes? A reader then wants the entry
+   5 slots behind index 2. Which index is that in Dart, and what would a
+   C- or Java-style remainder give?
+
+   <details><summary>Answer</summary>
+
+   Forward: $(9 + 30) \bmod 12 = 39 \bmod 12 = 3$ (three full laps plus
+   3). Backward: $2 - 5 = -3$, and Dart's `%` lands it back on the
+   clock at $-3 + 12 = 9$. The sign-of-the-dividend remainder keeps the
+   $-3$, which is an out-of-range index (section 2).
+
+   ```text
+   Ex 1: (9 + 30) % 12 = 3   (2 - 5) % 12 = 9   (2 - 5).remainder(12) = -3
+   ```
+
+   </details>
+
+2. A release goes out on Wednesday 16 December 2026 and its certificate
+   expires 250 days later. Which weekday is that?
+
+   <details><summary>Answer</summary>
+
+   Whole weeks don't move the weekday, so only $250 \bmod 7 = 5$ counts.
+   Five days after Wednesday is Monday; `DateTime.add` confirms it.
+
+   ```text
+   Ex 2: Wed + 250 days: 250 % 7 = 5 -> Mon   (DateTime agrees: Mon)
+   ```
+
+   </details>
+
+3. A level editor fills an 840 × 612 cm floor with identical square
+   tiles, no cutting. What is the largest tile side, and how many tiles
+   is that? Separately, two sprite animations loop every 18 and 30
+   frames; after how many frames are both back at frame 0 together?
+
+   <details><summary>Answer</summary>
+
+   The tile side must divide both lengths, and the largest such number
+   is $\gcd(840, 612)$. Euclid: $840 \to 612 \to 228 \to 156 \to 72 \to
+   12 \to 0$, so 12 cm, giving $70 \times 51$ tiles. The loops realign at
+   the first common multiple: $\operatorname{lcm}(18, 30) =
+   18 \cdot 30 / \gcd(18, 30) = 540 / 6 = 90$.
+
+   ```text
+   Ex 3: gcd(840, 612) = 12 cm tiles, 70·51 = 3570 tiles   lcm(18, 30) = 90 frames
+   ```
+
+   </details>
+
+4. A polynomial string hash does `h = h * 131 + codeUnit` over the 22
+   characters of `"consistent-hashing-key"` and wants the result mod
+   $p = 1\,000\,000\,007$. Compare reducing at every step with reducing
+   only at the end on a 64-bit `int`.
+
+   <details><summary>Answer</summary>
+
+   Section 4 says $+$ and $\times$ survive `%` at each step, so
+   `h = (h * 131 + codeUnit) % p` keeps `h` below $p$, and the next
+   product stays below $131p \approx 1.3 \times 10^{11}$, far from
+   $2^{63}$. The true unreduced value needs 155 bits, so the plain
+   `int` wraps many times and the final `% p` is meaningless. BigInt
+   agrees with the step-by-step version.
+
+   ```text
+   Ex 4: "consistent-hashing-key" (22 chars): reduce every step = 565032397   exact BigInt % p = 565032397   no reduction then % p = 207433599   (exact h has 155 bits)
+   ```
+
+   </details>
+
+5. A form issues account numbers by appending a Luhn check digit to the
+   7-digit body `8675309`. Which digit is appended?
+
+   <details><summary>Answer</summary>
+
+   Walking from the right of the body, double every other digit starting
+   with the last one, subtracting 9 from anything above 9:
+   $9 \to 9$, $0$, $3 \to 6$, $5$, $7 \to 5$, $6$, $8 \to 7$. The sum is
+   38, and the check digit tops it up to a multiple of 10:
+   $(10 - 38 \bmod 10) \bmod 10 = 2$.
+
+   ```text
+   Ex 5: luhnCheckDigit("8675309") = 2   luhnIsValid("86753092") = true
+   ```
+
+   </details>
+
+6. To make short invite codes look random, a service maps letter index
+   $x \in 0..25$ to $7x \bmod 26$. A code shows letter index 11. What was
+   the original? Why would the multiplier 13 be a bad choice?
+
+   <details><summary>Answer</summary>
+
+   Undo $\times 7$ with $7^{-1} \bmod 26$. Since $7 \cdot 15 = 105 =
+   4 \cdot 26 + 1$, the inverse is 15, and $11 \cdot 15 = 165 \equiv 9$.
+   Check: $9 \cdot 7 = 63 \equiv 11$. With 13, $\gcd(13, 26) = 13 \ne 1$,
+   so there is no inverse: every even $x$ maps to 0 and every odd one to
+   13, and the codes cannot be decoded.
+
+   ```text
+   Ex 6: 7⁻¹ mod 26 = 15   7·15 mod 26 = 1   unscramble 11 -> 11·15 mod 26 = 9   check 9·7 mod 26 = 11   gcd(13, 26) = 13
+   ```
+
+   </details>
+
+7. How many squarings and multiplies does square-and-multiply spend on
+   the exponent 200? Then find $3^{200} \bmod 13$ by hand with Fermat,
+   and the last two digits of $7^{402}$ with Euler's $\varphi$.
+
+   <details><summary>Answer</summary>
+
+   $200 = 11001000_2$: 8 bits, three of them 1, so 8 squarings and 3
+   multiplies (section 8's count) instead of 199 multiplications.
+   13 is prime and doesn't divide 3, so $3^{12} \equiv 1$; only
+   $200 \bmod 12 = 8$ matters, and $3^8 = 6561 = 504 \cdot 13 + 9$.
+   "Last two digits" is mod 100; $\gcd(7, 100) = 1$ and
+   $\varphi(100) = 40$, so $7^{402} = (7^{40})^{10} \cdot 7^2 \equiv 49$.
+
+   ```text
+   Ex 7: 200 = 11001000₂: 8 squarings + 3 multiplies   200 % 12 = 8   3^200 mod 13 = 9   3^8 mod 13 = 9   φ(100) = 40   7^402 mod 100 = 49
+   ```
+
+   </details>
+
+8. Build a toy RSA key from $p = 11$, $q = 17$, $e = 7$. Encrypt
+   $m = 42$ and decrypt the result.
+
+   <details><summary>Answer</summary>
+
+   $n = 187$, $\varphi = 10 \cdot 16 = 160$, and $\gcd(7, 160) = 1$.
+   $d = 7^{-1} \bmod 160 = 23$ because $7 \cdot 23 = 161 = 160 + 1$.
+   Encrypt with square-and-multiply: $42^2 \equiv 81$, $42^4 \equiv 81^2
+   \equiv 16$, so $42^7 = 42^4 \cdot 42^2 \cdot 42 \equiv 16 \cdot 81
+   \cdot 42 \equiv 15$. Raising 15 to $d = 23$ gives back 42, exactly as
+   section 10 promises.
+
+   ```text
+   Ex 8: rsaKeyPair(11, 17, e: 7) = (d: 23, e: 7, n: 187)   φ = 160   c = 42^7 mod 187 = 15   c^d mod 187 = 42
+   ```
+
+   </details>
+
 ## Recap
 
 1. $a \bmod n$ is the remainder, always in $0..n-1$: clock arithmetic.

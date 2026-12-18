@@ -436,6 +436,148 @@ exist.
 | Sum an infinite series (probabilities, retries, geometric back-off) | the limit of the partial sums; check `converged` |
 | Write tolerance-based tests | `closeTo(L, epsilon)` is the ε half of the definition |
 
+## Exercises
+
+Every numeric answer is printed in section 12 of the script.
+
+1. A helper that converts a continuous growth rate into a per-step factor
+   computes `(math.exp(2 * x) - 1) / x`. Your dashboard calls it with
+   `x = 0` and shows `NaN`. Which value should the `x == 0` special case
+   return?
+
+   <details><summary>Answer</summary>
+
+   It's $\frac00$ at 0, so look nearby (section 2). Just left and right of
+   0 the outputs sit either side of 2, and the library agrees. Return
+   `2.0`.
+
+   ```text
+   Ex 1: growth(0) = NaN   growth(±0.001) = 1.998001, 2.002001   limit = 2.000000
+   ```
+
+   </details>
+
+2. Storage costs 10 cents per GB below 100 GB and 8 cents per GB from
+   100 GB up. What do the one-sided limits of the price at 100 GB say, and
+   is there a two-sided limit?
+
+   <details><summary>Answer</summary>
+
+   Coming from below you see 10; coming from above you see 8. Both sides
+   settle, but on different values: a jump, like `sign(x)` in section 3.
+   So there's no two-sided limit and `limit` throws.
+
+   ```text
+   Ex 2: left = 10.0   right = 8.0
+         two-sided: StateError: Limit at 100 does not exist: left 10.0, right 8.0
+   ```
+
+   </details>
+
+3. A batch writer handles $n$ records per flush, and each flush has a fixed
+   overhead, so its throughput is $\frac{500n}{n + 20}$ records/s. What
+   ceiling does throughput approach as batches grow, and what batch size
+   gets you half of it?
+
+   <details><summary>Answer</summary>
+
+   For huge $n$ the $+20$ is a crumb next to $n$, so the ratio heads to
+   $\frac{500n}{n} = 500$: a horizontal asymptote (section 4). At
+   $n = 20$ the bottom is $2n$, giving exactly half.
+
+   ```text
+   Ex 3: throughput(20) = 250.0   throughput(1000) = 490.20   limit as n → ∞ = 500.0000
+   ```
+
+   </details>
+
+4. Algorithm A costs $50\,n\log_2 n$ steps and algorithm B costs $n^2$.
+   Find $\lim_{n\to\infty}\frac{50\,n\log_2 n}{n^2}$. From which $n$ is B
+   the more expensive one?
+
+   <details><summary>Answer</summary>
+
+   The ratio simplifies to $\frac{50\log_2 n}{n}$, and $n$ outgrows
+   $\log_2 n$, so the limit is 0: A eventually wins, whatever the 50
+   (section 9). A loop finds the first $n$ where $n^2$ is bigger.
+
+   ```text
+   Ex 4: ratio at n = 1e6: 0.000997   n² first exceeds 50·n·log₂ n at n = 439
+   ```
+
+   </details>
+
+5. A job is 5% serial and 95% parallel. On $p$ cores Amdahl's law gives a
+   speed-up of $\frac{1}{0.05 + 0.95/p}$. What's the best you can ever get,
+   however many cores you buy?
+
+   <details><summary>Answer</summary>
+
+   As $p \to \infty$, $\frac{0.95}{p} \to 0$ and the speed-up tends to
+   $\frac{1}{0.05} = 20$. Going from 8 to 64 cores already shows the
+   flattening.
+
+   ```text
+   Ex 5: speed-up on 8 cores = 5.93   on 64 = 15.42   limit as p → ∞ = 20.0000
+   ```
+
+   </details>
+
+6. A client polls with delays of 200 ms, 100 ms, 50 ms, … (halving each
+   time, forever). What's the total wait? Separately, each attempt of a
+   request succeeds with probability 0.8, independently; the expected
+   number of attempts is $\sum_{k\ge1} k\cdot0.8\cdot0.2^{k-1}$. What does
+   that series converge to?
+
+   <details><summary>Answer</summary>
+
+   The delays are $200 \cdot \frac{1}{2^k}$, and their partial sums settle
+   on $200 \cdot 2 = 400$ (section 8). The attempt series converges to
+   $\frac{1}{0.8} = 1.25$. `sumSeries` confirms both.
+
+   ```text
+   Ex 6: total wait = 400.0000 ms (converged = true)   expected attempts = 1.2500
+   ```
+
+   </details>
+
+7. A sensor calibration is $f(x) = 3x + 1$, so $\lim_{x\to2} f(x) = 7$. A
+   test requires outputs within $\varepsilon = 0.003$ of 7. Find the
+   widest input window $\delta$ that works, and compare with what
+   section 5's halving search returns.
+
+   <details><summary>Answer</summary>
+
+   $|f(x) - 7| = |3x - 6| = 3|x - 2|$. That's below $\varepsilon$ exactly
+   when $|x - 2| < \frac{\varepsilon}{3}$, so $\delta = 0.001$. The search
+   only tries powers of 2, so it returns the first one below 0.001.
+
+   ```text
+   Ex 7: exact δ = ε/3 = 0.001000   findDelta(3x + 1 → 7 at 2, ε = 0.003) = 0.0009765625
+   ```
+
+   </details>
+
+8. A statistics routine computes $\frac{\sqrt{1 + x} - 1}{x}$, whose limit
+   at 0 is 0.5. Explain what goes wrong for tiny $x$ in floating point,
+   and rewrite the formula so it stays accurate.
+
+   <details><summary>Answer</summary>
+
+   $\sqrt{1 + x}$ is $1.000\dots$, so subtracting 1 throws away most of the
+   digits: catastrophic cancellation (section 10). Multiply top and bottom
+   by $\sqrt{1 + x} + 1$. The top becomes $(1 + x) - 1 = x$, which cancels
+   with the bottom, leaving $\frac{1}{\sqrt{1 + x} + 1}$ with no
+   subtraction at all.
+
+   ```text
+   Ex 8: x = 0.000001  direct = 0.4999998750587764   rewritten = 0.49999987500006243
+   Ex 8: x = 1e-12     direct = 0.5000444502911705   rewritten = 0.499999999999875
+   Ex 8: x = 1e-17     direct = 0.0                  rewritten = 0.5
+   ```
+
+   </details>
+
 ## Recap
 
 1. $\lim_{x\to a} f(x) = L$: as inputs get closer to $a$ (never equal),

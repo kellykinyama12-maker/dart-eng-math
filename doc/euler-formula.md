@@ -26,6 +26,14 @@ derives it twice, assuming only the power series intuition from
 dart run bin/euler_formula_intuition.dart
 ```
 
+## The one-line version
+
+$e^{i\theta}$ is simply **the point you reach after turning by angle
+$\theta$ round a circle of radius 1**: its x is $\cos\theta$ and its y is
+$\sin\theta$. Raising $e$ to an imaginary power means "spin", not "grow".
+That single fact turns rotations into multiplications, which is why
+rotating sprites, mixing audio phases and running an FFT all reuse it.
+
 ## Symbol cheat sheet
 
 | Symbol | Plain meaning | In code |
@@ -112,7 +120,10 @@ n= 2  term = -0.500000 + 0.000000i   running sum =  0.500000 + 1.000000i
 n= 3  term =  0.000000 - 0.166667i   running sum =  0.500000 + 0.833333i
 n= 4  term =  0.041667 + 0.000000i   running sum =  0.541667 + 0.833333i
 n= 5  term =  0.000000 + 0.008333i   running sum =  0.541667 + 0.841667i
-  …
+n= 6  term = -0.001389 + 0.000000i   running sum =  0.540278 + 0.841667i
+n= 7  term =  0.000000 - 0.000198i   running sum =  0.540278 + 0.841468i
+n= 8  term =  0.000025 + 0.000000i   running sum =  0.540303 + 0.841468i
+n= 9  term =  0.000000 + 0.000003i   running sum =  0.540303 + 0.841471i
 n=10  term =  0.000000 + 0.000000i   running sum =  0.540302 + 0.841471i
 cos θ + i·sin θ          =  0.540302 + 0.841471i
 ```
@@ -290,9 +301,14 @@ times and lands on 1, so they're the $n$ solutions of $z^n = 1$. Together
 they cancel out:
 
 ```text
+k=0  root =  1.0000 + 0.0000i   root⁸ =  1.0000 + 0.0000i
 k=1  root =  0.7071 + 0.7071i   root⁸ =  1.0000 + 0.0000i
 k=2  root =  0.0000 + 1.0000i   root⁸ =  1.0000 + 0.0000i
-  …
+k=3  root = -0.7071 + 0.7071i   root⁸ =  1.0000 + 0.0000i
+k=4  root = -1.0000 + 0.0000i   root⁸ =  1.0000 + 0.0000i
+k=5  root = -0.7071 - 0.7071i   root⁸ =  1.0000 + 0.0000i
+k=6  root =  0.0000 - 1.0000i   root⁸ =  1.0000 + 0.0000i
+k=7  root =  0.7071 - 0.7071i   root⁸ =  1.0000 + 0.0000i
 sum of all 8 roots = 0.0  (they cancel: FFT twiddles)
 ```
 
@@ -320,6 +336,143 @@ the answer.
 | Control systems, animation springs | solutions $e^{pt}$ with complex $p$ are decaying oscillations; see [poles](laplace-transform.md#7-poles-the-denominator-tells-the-whole-story) |
 | Quantum computing | qubit phases are $e^{i\theta}$ |
 | Maths libraries | `sin`/`cos` and `exp` share one series, and identities replace memorised tables |
+
+## Exercises
+
+Every numeric answer is printed in section 7 ("Exercise answers") of the
+script.
+
+1. A sprite-animation loop advances a frame index and multiplies a
+   direction by $i$ once per tick. After 2027 ticks, starting from $1$,
+   which way does it point?
+
+   <details><summary>Answer</summary>
+
+   Powers of $i$ repeat every four (section 2), so only $2027 \bmod 4$
+   matters. A remainder of 3 means three quarter turns: straight down.
+   The script multiplies 2027 times to confirm.
+
+   ```text
+   Ex 1: i^2027 = 0 - 1i   (2027 mod 4 = 3)
+   ```
+
+   </details>
+
+2. A 2D editor rotates the point $(2, 1)$ by 30° anticlockwise about the
+   origin. Do it with one complex multiplication.
+
+   <details><summary>Answer</summary>
+
+   30° is $\pi/6$, so multiply $2 + i$ by $e^{i\pi/6} =
+   \cos 30° + i\sin 30°$. Lengths multiply (by 1) and angles add.
+
+   ```text
+   Ex 2: (2 + 1i)·e^(iπ/6) = 1.2321 + 1.8660i
+   ```
+
+   </details>
+
+3. A gamepad stick reports $(-3, 3)$. Write it in polar form
+   $re^{i\theta}$: how hard is it pushed, and in which direction?
+
+   <details><summary>Answer</summary>
+
+   $r = \sqrt{9 + 9} = 3\sqrt2$, and the angle comes from `atan2(3, -3)`,
+   which picks the upper-left quadrant correctly.
+
+   ```text
+   Ex 3: r = 4.2426, θ = 2.3562 rad (135.00°)
+   ```
+
+   </details>
+
+4. An audio mixer adds two tones of the same frequency:
+   $3\cos(\omega t)$ and $4\cos(\omega t + \pi/2)$. What is the amplitude
+   and phase of the mix?
+
+   <details><summary>Answer</summary>
+
+   Represent each tone as a phasor (a fixed complex number that spins at
+   $\omega$): $3e^{i0} = 3$ and $4e^{i\pi/2} = 4i$. Same-frequency spins
+   add like vectors, so the mix is $3 + 4i$, a single wave of length 5 at
+   angle $\operatorname{atan2}(4, 3)$. Sampling the sum over one cycle
+   finds the same peak.
+
+   ```text
+   Ex 4: amplitude = 5.0000, phase = 0.9273 rad (53.13°), sampled peak = 5.0000
+   ```
+
+   </details>
+
+5. A physics loop makes an orbiting object go round once in 360 frames by
+   adding a 90°-turned copy of its position each frame, i.e. multiplying
+   by $1 + i\cdot 2\pi/360$. How far from the centre is it after one lap?
+   What if each frame multiplies by $e^{i\cdot 2\pi/360}$ instead?
+
+   <details><summary>Answer</summary>
+
+   This is the compounding walk from section 5 with $n = 360$. Each nudge
+   has length $\sqrt{1 + (2\pi/360)^2} > 1$, and 360 of them compound.
+   Multiplying by an exact unit-length rotation keeps the radius at 1
+   (apart from rounding).
+
+   ```text
+   Ex 5: after 360 frames: naive |z| = 1.0564 (5.64% too far out), e^(iθ/n) steps |z| = 1.0000
+   ```
+
+   </details>
+
+6. A tiny embedded maths library evaluates $e^{i\theta}$ with the series
+   loop from section 1. How many terms does it need at $\theta = \pi$
+   before the result is within $10^{-6}$ of $-1$?
+
+   <details><summary>Answer</summary>
+
+   Keep adding terms until the distance to the exact point $e^{i\pi}$
+   drops below the tolerance. Bigger angles need more terms, because
+   $\pi^n$ outgrows $n!$ for a while before the factorial wins. That is
+   why real libraries first reduce the angle into a small range.
+
+   ```text
+   Ex 6: θ = π needs 17 terms (up to n = 16); error = 7.85e-7
+   ```
+
+   </details>
+
+7. A three-phase power feed carries 10 A on each phase, at angles 0°,
+   120° and 240°. The neutral wire carries the sum. What is it when the
+   phases are balanced, and when phase B drops to 7 A?
+
+   <details><summary>Answer</summary>
+
+   Treat each current as $I e^{i\phi}$. Balanced, these are scaled cube
+   roots of unity, which cancel exactly (section 7). With phase B at 7 A
+   the cancellation is incomplete: the leftover equals 3 A pointing
+   opposite phase B.
+
+   ```text
+   Ex 7: balanced neutral |I| = 0.0000 A; phase B at 7 A: I = 1.5000 - 2.5981i, |I| = 3.0000 A
+   ```
+
+   </details>
+
+8. A UI spring animation follows $z(t) = e^{(-0.5 + 2i)t}$, and the
+   on-screen offset is its real part. At $t = 3$ s, what are the offset
+   and the envelope, how many turns has the spiral made, and when does
+   the envelope drop below 1% so the animation can stop?
+
+   <details><summary>Answer</summary>
+
+   Split the exponent: $e^{-0.5t}$ is the shrinking length and $e^{2it}$
+   the spin. At $t = 3$ the length is $e^{-1.5}$ and the angle is 6 rad,
+   just under one turn. The envelope hits 0.01 when
+   $e^{-0.5t} = 0.01$, i.e. $t = \ln(100)/0.5$.
+
+   ```text
+   Ex 8: z(3) = 0.2142 - 0.0623i, |z| = 0.2231, turns = 0.9549, |z| < 1% after t = 9.2103 s
+   ```
+
+   </details>
 
 ## Recap
 

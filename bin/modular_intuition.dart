@@ -24,6 +24,7 @@
 //  11. Why toy RSA is not secure.
 //  12. Primality testing: Fermat liars and Miller–Rabin.
 //  13. Other uses: hash buckets, Luhn, consistent hashing, LCG random numbers.
+//  14. Exercise answers.
 import 'package:dart_eng_math/dart_eng_math.dart';
 
 void section(String title) => print('\n=== $title ===');
@@ -474,5 +475,76 @@ void main() {
   );
   print(
     'LCG x = (4x + 2) mod 16: ${lcg(4, 2, 16, 0, 8)}   (stuck: bad constants)',
+  );
+
+  // ---------------------------------------------------------------------
+  // 14. EXERCISE ANSWERS
+  // ---------------------------------------------------------------------
+  section('14. Exercise answers');
+  const slots = 12;
+  print(
+    'Ex 1: (9 + 30) % $slots = ${(9 + 30) % slots}   '
+    '(2 - 5) % $slots = ${(2 - 5) % slots}   '
+    '(2 - 5).remainder($slots) = ${(2 - 5).remainder(slots)}',
+  );
+
+  final deploy = DateTime.utc(2026, 12, 16);
+  final deployLater = deploy.add(const Duration(days: 250));
+  print(
+    'Ex 2: ${days[deploy.weekday - 1]} + 250 days: 250 % 7 = ${250 % 7} -> '
+    '${days[(deploy.weekday - 1 + 250) % 7]}   '
+    '(DateTime agrees: ${days[deployLater.weekday - 1]})',
+  );
+
+  print(
+    'Ex 3: gcd(840, 612) = ${gcd(840, 612)} cm tiles, '
+    '${840 ~/ gcd(840, 612)}·${612 ~/ gcd(840, 612)} = '
+    '${(840 ~/ gcd(840, 612)) * (612 ~/ gcd(840, 612))} tiles   '
+    'lcm(18, 30) = ${lcm(18, 30)} frames',
+  );
+
+  const hashKey = 'consistent-hashing-key';
+  var hashNaive = 0, hashReduced = 0;
+  var hashExact = BigInt.zero;
+  for (final unit in hashKey.codeUnits) {
+    hashNaive = hashNaive * 131 + unit;
+    hashReduced = (hashReduced * 131 + unit) % p;
+    hashExact = hashExact * BigInt.from(131) + BigInt.from(unit);
+  }
+  print(
+    'Ex 4: "$hashKey" (${hashKey.length} chars): reduce every step = '
+    '$hashReduced   exact BigInt % p = ${hashExact % BigInt.from(p)}   '
+    'no reduction then % p = ${hashNaive % p}   '
+    '(exact h has ${hashExact.bitLength} bits)',
+  );
+
+  print(
+    'Ex 5: luhnCheckDigit("8675309") = ${luhnCheckDigit('8675309')}   '
+    'luhnIsValid("86753092") = ${luhnIsValid('86753092')}',
+  );
+
+  final inv7 = modInverse(7, 26);
+  print(
+    'Ex 6: 7⁻¹ mod 26 = $inv7   7·$inv7 mod 26 = ${7 * inv7 % 26}   '
+    'unscramble 11 -> 11·$inv7 mod 26 = ${11 * inv7 % 26}   '
+    'check ${11 * inv7 % 26}·7 mod 26 = ${11 * inv7 % 26 * 7 % 26}   '
+    'gcd(13, 26) = ${gcd(13, 26)}',
+  );
+
+  const fermatExp = 200;
+  print(
+    'Ex 7: $fermatExp = ${fermatExp.toRadixString(2)}₂: '
+    '${fermatExp.bitLength} squarings + '
+    '${fermatExp.toRadixString(2).replaceAll('0', '').length} multiplies   '
+    '200 % 12 = ${200 % 12}   3^200 mod 13 = ${modPow(3, 200, 13)}   '
+    '3^8 mod 13 = ${modPow(3, 8, 13)}   '
+    'φ(100) = ${eulerPhi(100)}   7^402 mod 100 = ${modPow(7, 402, 100)}',
+  );
+
+  final toy = rsaKeyPair(11, 17, e: 7);
+  final toyC = rsaEncrypt(42, toy.e, toy.n);
+  print(
+    'Ex 8: rsaKeyPair(11, 17, e: 7) = $toy   φ = ${10 * 16}   '
+    'c = 42^7 mod 187 = $toyC   c^d mod 187 = ${rsaDecrypt(toyC, toy.d, toy.n)}',
   );
 }

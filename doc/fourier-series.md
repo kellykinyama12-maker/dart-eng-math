@@ -752,29 +752,6 @@ Practical rules:
 | Multiply huge integers or polynomials fast | convolution becomes element-wise multiply; see [fourier.md](fourier.md#convolution-fast-polynomial-and-big-number-multiplication) |
 | Send data over Wi-Fi/4G/5G | OFDM puts separate data on separate frequency bins |
 
-## Recap
-
-1. $2\pi$ = one full turn; $\omega = 2\pi/T$ converts time into angle.
-2. $n$ = number of cycles per period; must be whole so every wave repeats
-   with the signal.
-3. $a_n, b_n$ = amplitude and phase of harmonic $n$ in x/y form;
-   $a_0/2$ = the average.
-4. Different harmonics are orthogonal, so **multiply by a probe wave and
-   average** isolates one coefficient. The $\frac{2}{T}\int$ is exactly
-   that, and the 2 cancels the ½ from averaging $\cos^2$.
-5. $e^{i\theta}$ packs cos and sin into one spinning number; $c_n$ packs
-   $a_n, b_n$.
-6. With samples instead of a formula, integrals become sums and you get the
-   DFT; the FFT computes it fast.
-7. Even signals have cosines only, odd signals sines only; check the
-   symmetry before you compute.
-8. A series over a finite window pretends the window repeats. Mismatched
-   ends become a jump, with $1/n$ decay, a midpoint value and Gibbs.
-9. Data on $[0, L]$ only: mirror it evenly (cosine series, no jump, the
-   idea behind the DCT) or oddly (sine series, zero at both ends).
-10. Harmonic analysis of a table is plain sums from the trapezoid rule, and
-    those sums are exactly the DFT.
-
 ## Exercises
 
 Each answer is printed in the "12. Exercise answers" section of the script.
@@ -867,3 +844,26 @@ Each answer is printed in the "12. Exercise answers" section of the script.
    `E7: jump = 1.000, series at the seam = 0.5000, peak before the seam = 1.0795`.
 
    </details>
+
+## Recap
+
+1. $2\pi$ = one full turn; $\omega = 2\pi/T$ converts time into angle.
+2. $n$ = number of cycles per period; must be whole so every wave repeats
+   with the signal.
+3. $a_n, b_n$ = amplitude and phase of harmonic $n$ in x/y form;
+   $a_0/2$ = the average.
+4. Different harmonics are orthogonal, so **multiply by a probe wave and
+   average** isolates one coefficient. The $\frac{2}{T}\int$ is exactly
+   that, and the 2 cancels the ½ from averaging $\cos^2$.
+5. $e^{i\theta}$ packs cos and sin into one spinning number; $c_n$ packs
+   $a_n, b_n$.
+6. With samples instead of a formula, integrals become sums and you get the
+   DFT; the FFT computes it fast.
+7. Even signals have cosines only, odd signals sines only; check the
+   symmetry before you compute.
+8. A series over a finite window pretends the window repeats. Mismatched
+   ends become a jump, with $1/n$ decay, a midpoint value and Gibbs.
+9. Data on $[0, L]$ only: mirror it evenly (cosine series, no jump, the
+   idea behind the DCT) or oddly (sine series, zero at both ends).
+10. Harmonic analysis of a table is plain sums from the trapezoid rule, and
+    those sums are exactly the DFT.

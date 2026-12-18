@@ -21,6 +21,7 @@
 //   7. A one-sided decay e^(−at): the low-pass shape 1/(a + iω).
 //   8. Where the transform breaks: growing signals (motivates Laplace).
 //   9. The FFT approximates F(ω) from samples.
+//  10. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -259,6 +260,80 @@ void main() {
       'k=$k  ω=${fixed(w, 3)}  Δt·|X_k| = '
       '${fixed(dt * spectrum[k].modulus)}   |F(ω)| = '
       '${fixed(math.sqrt(2 * math.pi) * math.exp(-w * w / 2))}',
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // 10. EXERCISE ANSWERS (doc/fourier-transform.md, "Exercises")
+  // ---------------------------------------------------------------------
+  section('10. Exercise answers');
+  const symbol = 0.002;
+  final firstZero = 2 * math.pi / symbol;
+  final atZero = fourierTransform(pulse(symbol), firstZero, -symbol, symbol);
+  print(
+    'Ex 1: first zero at ω = ${fixed(firstZero, 2)} rad/s = '
+    '${fixed(firstZero / (2 * math.pi), 1)} Hz; '
+    'numeric |F| there = ${fixed(atZero.modulus, 6)}',
+  );
+
+  double burst(double t) => t < 0 || t > 4 ? 0 : 200 * (1 - (t - 2).abs() / 2);
+  print(
+    'Ex 2: F(0) = ${fixed(fourierTransform(burst, 0, 0, 4).real)} requests',
+  );
+
+  const echo = 0.25, w3 = 2 * math.pi * 3;
+  double blip(double t) => math.exp(-t * t / (2 * 0.1 * 0.1));
+  final ratio =
+      fourierTransform((t) => blip(t - echo), w3, -1.25, 1.75) /
+      fourierTransform(blip, w3, -1.5, 1.5);
+  print(
+    'Ex 3: ω = ${fixed(w3, 3)} rad/s, −ω·t₀ = ${fixed(-w3 * echo)} rad '
+    '(wrapped ${fixed(_wrap(-w3 * echo))}); numeric: |ratio| = '
+    '${fixed(ratio.modulus)}, angle = ${fixed(ratio.argument)}',
+  );
+
+  const rate = 8000.0, seconds = 2.0;
+  final tone = [
+    for (var k = 0; k < rate * seconds; k++)
+      math.sin(2 * math.pi * 440 * k / rate),
+  ];
+  print(
+    'Ex 4: ${tone.length} samples, bin spacing 1/T = '
+    '${fixed(1 / seconds, 4)} Hz; to split 0.3 Hz need T ≥ '
+    '${fixed(1 / 0.3)} s; dominantFrequency = '
+    '${fixed(dominantFrequency(tone, rate))} Hz',
+  );
+
+  const trendHz = 0.01, noiseHz = 0.5, before = 1 / 100;
+  final after = before * (2 * math.pi * noiseHz) / (2 * math.pi * trendHz);
+  print(
+    'Ex 5: noise/trend before = ${fixed(before)}, after d/dt = '
+    '${fixed(after)} (×${fixed(noiseHz / trendHz, 0)})',
+  );
+
+  const ema = 2.0;
+  final halfW = ema * math.sqrt(3);
+  double emaKick(double t) => math.exp(-ema * t);
+  print(
+    'Ex 6: |F| halves at ω = a√3 = ${fixed(halfW)} rad/s; numeric '
+    '|F(0)| = ${fixed(fourierTransform(emaKick, 0, 0, 40).modulus)}, '
+    '|F(${fixed(halfW)})| = '
+    '${fixed(fourierTransform(emaKick, halfW, 0, 40).modulus)}',
+  );
+
+  final smoothed = convolve([4, 8, 6, 10, 2], [1 / 3, 1 / 3, 1 / 3]);
+  print('Ex 7: ${[for (final v in smoothed) fixed(v)].join(', ')}');
+
+  for (final sigma in [0.05, 0.5]) {
+    final halfAt = math.sqrt(2 * math.log(2)) / sigma;
+    double window(double t) => math.exp(-t * t / (2 * sigma * sigma));
+    final f0 = fourierTransform(window, 0, -10 * sigma, 10 * sigma);
+    final fHalf = fourierTransform(window, halfAt, -10 * sigma, 10 * sigma);
+    print(
+      'Ex 8: σ = ${sigma.toString().padRight(4)} s  |F| halves at ω = '
+      '${fixed(halfAt).padLeft(7)} rad/s '
+      '(${fixed(halfAt / (2 * math.pi)).padLeft(6)} Hz)  numeric ratio = '
+      '${fixed(fHalf.modulus / f0.modulus)}',
     );
   }
 }

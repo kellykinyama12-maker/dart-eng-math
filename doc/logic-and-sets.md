@@ -492,7 +492,7 @@ product, and so is an accidental `JOIN` without an `ON` clause: two
 A **Venn diagram** draws each set as a circle (boxes here) inside the universe
 $U$). Overlaps are intersections:
 
-```text
+```
 U (everyone)
      ┌─────── M ───────┐
      │                 │
@@ -585,6 +585,136 @@ work the same way.
 | Feature flags, A/B segments | $\cap$, $\lvert A \cup B\rvert$ | inclusion–exclusion |
 | Permissions, Unix modes | bitmasks as sets, $\subseteq$ | `&`, `\|`, `~` |
 | Test matrices, config combinations | $A \times B$, $\mathcal{P}(S)$, $2^n$ | nested loops, bitmask loop |
+
+## Exercises
+
+Every computed answer is printed in section 14 of the script.
+
+1. A condition reads five feature flags `a` to `e` but only tests
+   `a && b`. How many rows does its full truth table have, and on how
+   many of them is it true?
+
+   <details><summary>Answer</summary>
+
+   Five booleans give $2^5$ rows. Fixing `a` and `b` to true leaves the
+   other three free: $2^3$ rows.
+
+   ```text
+   Ex 1: rows = 32, rows where a && b = 8
+   ```
+
+   </details>
+
+2. A payment rule says "amount > 1000 $\to$ two-factor auth was used".
+   Which of these payments break it: p1 (250, no 2FA), p2 (1800, 2FA),
+   p3 (4200, no 2FA), p4 (90, 2FA), p5 (1000, no 2FA)?
+
+   <details><summary>Answer</summary>
+
+   Only a true left side with a false right side breaks an implication.
+   p1, p4 and p5 are not over 1000 (1000 is not $> 1000$), so they promise
+   nothing; p2 keeps the promise.
+
+   ```text
+   Ex 2: payments breaking (amount > 1000) → twoFactor: [p3]
+   ```
+
+   </details>
+
+3. Clean up `if (!(expired || !verified))`. A colleague suggests
+   `!expired || verified`. Is that right?
+
+   <details><summary>Answer</summary>
+
+   De Morgan: push the `!` in, flip `||` to `&&`, and cancel the double
+   negation. The colleague forgot to flip the operator; an unverified,
+   unexpired token shows the difference.
+
+   ```text
+   Ex 3: simplified: !expired && verified   same as !expired && verified? true   same as !expired || verified? false, counterexample {expired: false, verified: false}
+   ```
+
+   </details>
+
+4. Can the branch `if (cached && !stale && (stale || !cached))` ever run?
+   And is `cached || !cached || stale` worth testing at all?
+
+   <details><summary>Answer</summary>
+
+   With `cached` true and `stale` false, the bracket is
+   `false || false`. So the first is a contradiction (dead code, `satisfy`
+   finds no input) and the second contains $p \lor \neg p$, so it is a
+   tautology (a redundant check).
+
+   ```text
+   Ex 4: cached && !stale && (stale || !cached) satisfiable? null   cached || !cached || stale tautology? true
+   ```
+
+   </details>
+
+5. An alert promises $\forall r: \mathit{lag}(r) \le 100$ ms over replica
+   lags $[12, 48, 7, 230, 19, 410]$. Write its negation with $\exists$,
+   decide both, and list every witness.
+
+   <details><summary>Answer</summary>
+
+   $\neg\forall r: \mathit{lag} \le 100$ is $\exists r: \mathit{lag} > 100$.
+   `every` fails, `any` with the flipped test succeeds, and `where` lists
+   the witnesses.
+
+   ```text
+   Ex 5: ∀ healthy = false   ∃ unhealthy = true   witnesses = [230, 410]
+   ```
+
+   </details>
+
+6. Newsletter list $N = \lbrace$ana, ben, cat, dev, eve$\rbrace$; the
+   unsubscribe list is $U = \lbrace$ben, eve, gus$\rbrace$. Who gets the
+   email? Who is on both lists? Is $U \subseteq N$?
+
+   <details><summary>Answer</summary>
+
+   Send to $N \setminus U$ (`difference`). The overlap is $N \cap U$.
+   gus unsubscribed without ever being on $N$, so $U \not\subseteq N$.
+
+   ```text
+   Ex 6: N ∖ U = {ana, cat, dev}   |N ∖ U| = 3   N ∩ U = {ben, eve}   U ⊆ N? false
+   ```
+
+   </details>
+
+7. Last month 1200 people used the iOS app, 800 used the web app and 300
+   used both. How many distinct users? Adding API clients (500 users;
+   150 also on iOS, 100 also on web, 40 on all three), how many now?
+
+   <details><summary>Answer</summary>
+
+   Two sets: add, then subtract the overlap once. Three sets: add the
+   singles, subtract the three pairs, add back the triple
+   ($1200 + 800 + 500 - 300 - 150 - 100 + 40$).
+
+   ```text
+   Ex 7: |I ∪ W| = 1200 + 800 − 300 = 1700   |I ∪ W ∪ A| = 1990
+   ```
+
+   </details>
+
+8. A test plan crosses 3 browsers, 2 screen sizes and every on/off
+   combination of 3 optional flags. How many runs? Separately, a role
+   has `read | write | admin`; an action needs `read | delete`. Is the
+   requirement a subset of the role, and what is missing?
+
+   <details><summary>Answer</summary>
+
+   The flags contribute $\lvert\mathcal{P}(S)\rvert = 2^3$, multiplied in
+   as a Cartesian product. For the mask, $\subseteq$ is
+   `(role & need) == need`, and the gap is `need & ~role`.
+
+   ```text
+   Ex 8: test runs = 3 · 2 · 2^3 = 48   need 0101 {read, delete} ⊆ role 1011 {read, write, admin}? false   missing = 0100 {delete}
+   ```
+
+   </details>
 
 ## Recap
 

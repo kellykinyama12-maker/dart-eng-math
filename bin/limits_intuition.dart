@@ -21,6 +21,7 @@
 //   9. Big-O and the dominant term.
 //  10. Floating-point pitfalls: shrinking h too far.
 //  11. The library: limit and limitAtInfinity.
+//  12. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -317,4 +318,82 @@ void main() {
     '${limitAtInfinity((n) => math.pow(1 + 1 / n, n).toDouble())}',
   );
   print('limitAtInfinity((3x² + 1)/(x² + 5)) = ${limitAtInfinity(ratio)}');
+
+  // ---------------------------------------------------------------------
+  // 12. EXERCISE ANSWERS (doc/limits.md, "Exercises")
+  // ---------------------------------------------------------------------
+  section('12. Exercise answers');
+
+  // Ex 1: a hole in a growth-rate helper at x = 0.
+  double growth(double x) => (math.exp(2 * x) - 1) / x;
+  print(
+    'Ex 1: growth(0) = ${growth(0)}   growth(±0.001) = '
+    '${fixed(growth(-0.001))}, ${fixed(growth(0.001))}   '
+    'limit = ${fixed(limit(growth, 0))}',
+  );
+
+  // Ex 2: a tiered price per GB (in cents) that drops at 100 GB.
+  double pricePerGb(double gb) => gb < 100 ? 10 : 8;
+  print(
+    'Ex 2: left = ${limit(pricePerGb, 100, side: LimitSide.left)}   '
+    'right = ${limit(pricePerGb, 100, side: LimitSide.right)}',
+  );
+  print('      two-sided: ${attempt(() => limit(pricePerGb, 100))}');
+
+  // Ex 3: throughput with a fixed per-batch overhead.
+  double throughput(double n) => 500 * n / (n + 20);
+  print(
+    'Ex 3: throughput(20) = ${throughput(20)}   throughput(1000) = '
+    '${fixed(throughput(1000), 2)}   limit as n → ∞ = '
+    '${fixed(limitAtInfinity(throughput), 4)}',
+  );
+
+  // Ex 4: 50·n·log₂ n against n²: ratio limit and crossover.
+  double costRatio(double n) => 50 * n * math.log(n) / math.ln2 / (n * n);
+  var crossover = 2;
+  while (crossover * crossover <=
+      50 * crossover * math.log(crossover) / math.ln2) {
+    crossover++;
+  }
+  print(
+    'Ex 4: ratio at n = 1e6: ${fixed(costRatio(1e6))}   '
+    'n² first exceeds 50·n·log₂ n at n = $crossover',
+  );
+
+  // Ex 5: Amdahl's law with a 5% serial part.
+  double speedup(double p) => 1 / (0.05 + 0.95 / p);
+  print(
+    'Ex 5: speed-up on 8 cores = ${fixed(speedup(8), 2)}   on 64 = '
+    '${fixed(speedup(64), 2)}   limit as p → ∞ = '
+    '${fixed(limitAtInfinity(speedup), 4)}',
+  );
+
+  // Ex 6: polling delays that halve each time, and expected attempts.
+  final waits = sumSeries((k) => 200 * math.pow(0.5, k).toDouble());
+  final attempts = sumSeries(
+    (k) => k * 0.8 * math.pow(0.2, k - 1).toDouble(),
+    start: 1,
+  );
+  print(
+    'Ex 6: total wait = ${fixed(waits.sum, 4)} ms (converged = '
+    '${waits.converged})   expected attempts = ${fixed(attempts.sum, 4)}',
+  );
+
+  // Ex 7: ε–δ for a linear calibration 3x + 1 near x = 2.
+  double calibrate(double x) => 3 * x + 1;
+  print(
+    'Ex 7: exact δ = ε/3 = ${fixed(0.003 / 3)}   '
+    'findDelta(3x + 1 → 7 at 2, ε = 0.003) = '
+    '${findDelta(calibrate, 2, 7, 0.003)}',
+  );
+
+  // Ex 8: (√(1 + x) − 1)/x → 0.5, direct vs rewritten.
+  double direct(double x) => (math.sqrt(1 + x) - 1) / x;
+  double rewritten(double x) => 1 / (math.sqrt(1 + x) + 1);
+  for (final x in [1e-6, 1e-12, 1e-17]) {
+    print(
+      'Ex 8: x = ${x.toString().padRight(8)}  direct = '
+      '${direct(x).toString().padRight(19)}  rewritten = ${rewritten(x)}',
+    );
+  }
 }
