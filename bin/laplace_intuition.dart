@@ -22,6 +22,9 @@
 //   7. Poles: the roots of the denominator ARE the behaviour.
 //   8. Back to Fourier: s = iω gives the frequency response.
 //   9. Final value theorem: where a system settles, from one evaluation.
+//  11. The Heaviside step H(t − a) and the shift theorem e^(−as)·F(s): a
+//      scale-up scheduled for t = 5. (Section 10 of the page, the
+//      z-transform, has no numbers to print.)
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -89,6 +92,7 @@ void main() {
   // σ > 0 spirals out, σ = 0 is a plain circle.
   // ---------------------------------------------------------------------
   section('2. e^(st) for s = −0.5 + 2i: shrinking while spinning');
+  print('s = −0.5 + 2i');
   for (final t in [0.0, 1.0, 2.0, 3.0]) {
     final z = Complex.polar(math.exp(-0.5 * t), 2 * t);
     print(
@@ -256,4 +260,48 @@ void main() {
     'finalValue() = ${fixed(response.finalValue())}   '
     'f(50) = ${fixed(inverse.evaluate({'t': 50}))}',
   );
+
+  // ---------------------------------------------------------------------
+  // 11. THE HEAVISIDE STEP AND DELAYS
+  //
+  // H(t − a) is a switch flipped at t = a: 0 before, 1 after. A signal
+  // that only starts at t = a is f(t − a)·H(t − a), and its transform is
+  // the original one times e^(−as) (the shift theorem).
+  //
+  // Scenario: a scale-up of 4 replicas is scheduled for t = 5 minutes.
+  // Ready capacity y lags the target x: y′ = (x − y)/2, so
+  // H(s) = 0.5/(s + 0.5). Input X(s) = e^(−5s)·4/s, so
+  // Y(s) = e^(−5s)·F(s) with F(s) = 2/(s(s + 0.5)).
+  // ---------------------------------------------------------------------
+  section('11. Heaviside step: a scale-up scheduled for t = 5');
+  for (final t in [4.9, 5.0, 6.0]) {
+    print('H(t − 5) at t = $t: ${heaviside(t - 5)}');
+  }
+  final lag = RationalFunction.fromCoefficients([0.5], [1, 0.5]);
+  final undelayed = lag * Expr.parse('4').laplace();
+  final scaleUp = laplaceOfDelayed(undelayed, 5);
+  print('F(s) = $undelayed   f(t) = ${undelayed.inverseLaplace()}');
+  print('Y(s) = $scaleUp');
+  print('for t ≥ 5: y(t) = ${scaleUp.shiftedExpression()}');
+  final yDelayed = scaleUp.inverse();
+  for (final sTry in [0.5, 1.0]) {
+    print(
+      's = $sTry  e^(−5s)·F(s) = ${fixed(scaleUp(sTry), 6)}   '
+      'numeric ∫ y(t)e^(−st) dt = '
+      '${fixed(laplaceTransformNumeric(yDelayed, sTry), 6)}',
+    );
+  }
+  var ready = 0.0, clock = 0.0;
+  const tick = 1e-4;
+  for (final checkpoint in [3.0, 5.0, 6.0, 8.0, 12.0]) {
+    while (clock < checkpoint - tick / 2) {
+      final target = 4 * heaviside(clock - 5);
+      ready += (target - ready) / 2 * tick;
+      clock += tick;
+    }
+    print(
+      't=${checkpoint.toStringAsFixed(0).padLeft(2)}  formula '
+      '${fixed(yDelayed(checkpoint))}   simulation ${fixed(ready)}',
+    );
+  }
 }

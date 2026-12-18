@@ -49,7 +49,7 @@ by $s$**: differential equations turn into algebra.
 | $\omega$ | omega: **spin rate** of the probe, rad/s (same as in Fourier) | `s.imaginary` |
 | $e^{-st}$ | the probe spiral, run backwards | `Complex.polar(exp(-sigma*t), -w*t)` |
 | $\int_0^\infty\dots dt$ | add up `value * dt` from 0 to "forever" | `laplaceTransformNumeric(f, s)` |
-| $u(t)$, $\theta(t)$, $H(t)$ | unit step: 0 before $t = 0$, 1 after (a switch flipped on) | `Expr.parse('1')` (Laplace ignores $t<0$) |
+| $u(t)$, $\theta(t)$, $H(t)$ | unit step: 0 before $t = 0$, 1 after (a switch flipped on) | `Expr.parse('1')` (Laplace ignores $t<0$); `heaviside(t)` (section 11) |
 | $\delta(t)$ | impulse: an instantaneous kick with total area 1 | transform is $1$ |
 | $f(0)$, $f'(0)$ | initial conditions: where the system starts | `initialConditions` |
 | $f(0^+)$, $f(0^-)$ | value just after / just before $t = 0$; differ if something jumps at 0 | `initialValue()` |
@@ -360,6 +360,90 @@ Derivatives become one-step delays, and the left half of the $s$-plane
 So "stable" becomes "all poles have $\lvert z\rvert < 1$". See
 [engineering-math-for-cs.md](engineering-math-for-cs.md#15-laplace-and-z-transforms).
 
+## 11. Switching on later: the Heaviside step and delays
+
+So far every input started at $t = 0$. Real inputs often start later: a
+deploy at 14:00, a cron job, a feature flag flipped mid-test. The tool for
+"nothing, then something" is the **unit step**
+
+$$H(t - a) = \begin{cases}0 & t < a\\1 & t \ge a\end{cases}$$
+
+It's named after Oliver Heaviside, a self-taught telegraph engineer who
+used it to analyse signals on long cables. Read $H(t - a)$ as **"a switch
+flipped at $t = a$"**. In code it's `t >= a ? 1 : 0`. (Some books write
+$u(t - a)$; the value exactly at $t = a$ is a convention and never changes
+an integral.)
+
+```text
+H(t − 5) at t = 4.9: 0.0
+H(t − 5) at t = 5.0: 1.0
+H(t − 5) at t = 6.0: 1.0
+```
+
+Multiply a signal by the switch and slide it along, and you get a delayed
+copy: $f(t - a)\,H(t - a)$ is zero until $t = a$, then plays $f$ from its
+start. Its transform is the original one times a simple factor:
+
+$$\mathcal{L}\{f(t - a)\,H(t - a)\} = e^{-as}\,F(s)$$
+
+**Why:** in $\int_a^\infty f(t - a)\,e^{-st}\,dt$, rename the clock so
+$u = t - a$ starts at 0. Then $e^{-st} = e^{-as}\cdot e^{-su}$, and the
+$e^{-as}$ doesn't depend on $u$, so it comes outside the integral. What is
+left is exactly $F(s)$. This is the **shift theorem** (the "delay by $\tau$"
+row of the table in section 5). A delay is a multiplication, just as a
+derivative is.
+
+### Example: a scale-up scheduled for $t = 5$
+
+A deploy pipeline schedules 4 extra replicas for minute 5. New pods need
+time to warm up, so ready capacity $y$ chases the target $x$ at a rate
+proportional to the gap: $y' = (x - y)/2$. That's a low-pass filter with
+$H(s) = \frac{0.5}{s + 0.5}$, as in section 8. The target is the switch
+$x(t) = 4\,H(t - 5)$, with transform $e^{-5s}\cdot\frac{4}{s}$. So
+
+$$Y(s) = e^{-5s}\,\underbrace{\frac{0.5}{s + 0.5}\cdot\frac{4}{s}}_{F(s)}$$
+
+Invert $F$ as usual (partial fractions), then slide the answer 5 minutes
+to the right:
+
+```text
+F(s) = (2)/(s^2 + 0.5s)   f(t) = 4 - 4*exp(-0.5*t)
+Y(s) = e^(-5s)·(2)/(s^2 + 0.5s)
+for t ≥ 5: y(t) = 4 - 4*exp(-0.5*(t - 5))
+s = 0.5  e^(−5s)·F(s) = 0.328340   numeric ∫ y(t)e^(−st) dt = 0.328340
+s = 1.0  e^(−5s)·F(s) = 0.008984   numeric ∫ y(t)e^(−st) dt = 0.008984
+```
+
+Checked against a step-by-step simulation:
+
+```text
+t= 3  formula 0.0000   simulation 0.0000
+t= 5  formula 0.0000   simulation 0.0000
+t= 6  formula 1.5739   simulation 1.5739
+t= 8  formula 3.1075   simulation 3.1075
+t=12  formula 3.8792   simulation 3.8792
+```
+
+Nothing happens before minute 5; after that, it's the usual curve that
+creeps towards 4, about 63% of the way there two minutes after the switch.
+
+$e^{-as}$ is not a ratio of polynomials, so it can't live inside a
+`RationalFunction`. The library keeps the delay alongside it instead:
+
+```dart
+import 'package:dart_eng_math/heaviside.dart';
+
+final y = laplaceOfDelayed(RationalFunction.fromCoefficients([2], [1, 0.5, 0]), 5);
+y(0.5);                 // e^(−5s)·F(s) at s = 0.5
+y.shiftedExpression();  // 4 - 4*exp(-0.5*(t - 5)), valid for t ≥ 5
+y.inverse()(8);         // 3.1075: zero before t = 5, the shifted curve after
+heaviside(t - 5);       // the switch itself
+```
+
+A **pulse** (on at $a$, off at $b$) is two switches: $H(t - a) - H(t - b)$,
+with transform $\frac{e^{-as} - e^{-bs}}{s}$. Add delayed pieces together to
+describe any schedule of step changes.
+
 ## Recap
 
 1. Laplace = Fourier with an extra decay $e^{-\sigma t}$, starting at $t = 0$.
@@ -374,3 +458,5 @@ So "stable" becomes "all poles have $\lvert z\rvert < 1$". See
    Left half-plane = stable.
 5. On the line $s = i\omega$ you're back to Fourier: the frequency response.
 6. $\lim_{s\to0} sF(s)$ is where the system settles.
+7. A switch flipped at $t = a$ is the Heaviside step $H(t - a)$. Delaying a
+   signal by $a$ multiplies its transform by $e^{-as}$.

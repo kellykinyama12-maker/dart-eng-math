@@ -445,6 +445,50 @@ solve([1, 1]) → StateError: Matrix is singular
   terms, one equation is a multiple of another ($2x + 4y$ is just
   $2\times(x + 2y)$), so it adds no new information.
 
+### Cramer's rule: solving $A\mathbf{x} = \mathbf{b}$ with areas
+
+Determinants give a second way to solve the café system from section 9,
+and it explains *why* a zero determinant means "no unique answer".
+
+The right-hand side is a mix of the columns:
+$\mathbf{b} = c\cdot(\text{column }1) + m\cdot(\text{column }2)$. Now build
+a new matrix by swapping column 1 for $\mathbf{b}$, and look at the area
+of its parallelogram. The $m\cdot(\text{column }2)$ part only slides the
+shape along its own side, a shear, which keeps area the same. What's left
+is column 1 stretched $c$ times, so the area is $c$ times the original:
+
+$$\det[\,\mathbf{b}\mid\text{col }2\,] = c\cdot\det A \quad\Longrightarrow\quad c = \frac{\det[\,\mathbf{b}\mid\text{col }2\,]}{\det A}$$
+
+That's **Cramer's rule**: unknown number $i$ is the determinant with
+column $i$ replaced by $\mathbf{b}$, divided by $\det A$. In 3D the same
+argument works with volumes.
+
+```text
+Cramer, café orders: det A = 5.00   det [b | col 2] = 15.00   det [col 1 | b] = 10.00
+  c = 15.00 / 5.00 = 3.00   m = 10.00 / 5.00 = 2.00
+  cramer(three orders) = [3.00, 2.00, 4.00]   (same as solve)
+```
+
+Dividing by $\det A$ is why it fails for singular matrices: you'd divide
+by zero. It's tidy for $2\times2$ and $3\times3$ by hand, but it needs
+$n + 1$ determinants. Worked out by the textbook expansion (cofactors),
+each one costs about $n!$ multiplications. Even computed by elimination,
+it's about $n^4$ in total. Plain elimination is about $n^3/3$:
+
+```text
+  rough cost in multiplications:
+     n   Cramer by cofactors   elimination
+     2                     6             3
+     3                    24             9
+     5                   720            42
+    10              39916800           333
+```
+
+So use it to understand, or for tiny fixed-size systems such as
+line-intersection code in 2D graphics. Otherwise call `solve`. The
+library has `cramer(a, b)` in `package:dart_eng_math/algebra_tools.dart`.
+It throws a `StateError` when $\det A = 0$.
+
 ## 12. Eigenvectors: directions that only stretch
 
 Most arrows change direction when a matrix acts on them. A few special

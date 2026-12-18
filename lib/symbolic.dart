@@ -6,7 +6,32 @@ import 'laplace.dart' show RationalFunction;
 part 'symbolic_integration.dart';
 part 'symbolic_laplace.dart';
 
-const _functions = {'sin', 'cos', 'tan', 'exp', 'ln', 'sqrt', 'tanh', 'abs'};
+const _functions = {
+  'sin',
+  'cos',
+  'tan',
+  'exp',
+  'ln',
+  'sqrt',
+  'sinh',
+  'cosh',
+  'tanh',
+  'asinh',
+  'acosh',
+  'atanh',
+  'abs',
+};
+
+/// Alternative spellings accepted by the parser, mapped to canonical names.
+const _aliases = {
+  'log': 'ln',
+  'arsinh': 'asinh',
+  'arcsinh': 'asinh',
+  'arcosh': 'acosh',
+  'arccosh': 'acosh',
+  'artanh': 'atanh',
+  'arctanh': 'atanh',
+};
 
 /// A symbolic mathematical expression: an immutable abstract syntax tree
 /// that can be parsed, printed, evaluated, differentiated and simplified.
@@ -24,7 +49,9 @@ sealed class Expr {
   ///
   /// Supports `+ - * / ^` (also `**`), parentheses, unary minus, implicit
   /// multiplication (`2x`, `3(x+1)`), the functions sin, cos, tan, exp,
-  /// ln (alias log), sqrt, tanh and abs, and the constants `pi` and `e`.
+  /// ln (alias log), sqrt, abs, the hyperbolic functions sinh, cosh, tanh
+  /// and their inverses asinh, acosh, atanh (aliases arsinh/arcsinh,
+  /// arcosh/arccosh, artanh/arctanh), and the constants `pi` and `e`.
   /// Throws [FormatException] on invalid input.
   factory Expr.parse(String source) => _Parser(source).parse();
 
@@ -33,8 +60,9 @@ sealed class Expr {
   factory Expr.variable(String name) => _Var(name);
 
   /// A function application such as `Expr.function('sin', x)`.
+  /// Accepts the same names and aliases as [Expr.parse].
   factory Expr.function(String name, Object argument) {
-    final canonical = name == 'log' ? 'ln' : name;
+    final canonical = _aliases[name] ?? name;
     if (!_functions.contains(canonical)) {
       throw ArgumentError.value(name, 'name', 'unknown function');
     }
@@ -133,8 +161,9 @@ sealed class Expr {
   ///
   /// Rule-based: linearity, power rule, standard functions of a linear
   /// argument, the log rule ∫u'/u, substitution ∫f(g)·g', integration by
-  /// parts for polynomial × exp/sin/cos/aˣ/ln, and power reduction for
-  /// sin² and cos². Every result is checked by differentiating it.
+  /// parts for polynomial × exp/sin/cos/sinh/cosh/aˣ/ln, and power
+  /// reduction for sin², cos², sinh² and cosh². Every result is checked by
+  /// differentiating it.
   /// Throws [UnsupportedError] when no rule applies — many integrals, such
   /// as ∫e^(−x²) dx, have no elementary antiderivative at all.
   Expr antiderivative(String variable) => _antiderivative(this, variable);
@@ -617,7 +646,14 @@ final class _Fn extends Expr {
     'exp' => math.exp(x),
     'ln' => math.log(x),
     'sqrt' => math.sqrt(x),
+    'sinh' => (math.exp(x) - math.exp(-x)) / 2,
+    'cosh' => (math.exp(x) + math.exp(-x)) / 2,
     'tanh' => _tanh(x),
+    // Inverse hyperbolics via their log forms; asinh uses symmetry so that
+    // large negative x doesn't cancel catastrophically.
+    'asinh' => (x < 0 ? -1 : 1) * math.log(x.abs() + math.sqrt(x * x + 1)),
+    'acosh' => math.log(x + math.sqrt(x * x - 1)),
+    'atanh' => 0.5 * math.log((1 + x) / (1 - x)),
     'abs' => x.abs(),
     _ => throw StateError('Unknown function $name'),
   };
@@ -648,7 +684,21 @@ final class _Fn extends Expr {
       'exp' => this,
       'ln' => _Div(const _Const(1), u),
       'sqrt' => _Div(const _Const(1), _Mul(const _Const(2), this)),
+      'sinh' => _Fn('cosh', u),
+      'cosh' => _Fn('sinh', u), // no minus sign, unlike cos
       'tanh' => _Sub(const _Const(1), _Pow(this, const _Const(2))),
+      'asinh' => _Div(
+        const _Const(1),
+        _Fn('sqrt', _Add(_Pow(u, const _Const(2)), const _Const(1))),
+      ),
+      'acosh' => _Div(
+        const _Const(1),
+        _Fn('sqrt', _Sub(_Pow(u, const _Const(2)), const _Const(1))),
+      ),
+      'atanh' => _Div(
+        const _Const(1),
+        _Sub(const _Const(1), _Pow(u, const _Const(2))),
+      ),
       'abs' => _Div(u, this),
       _ => throw StateError('Unknown function $name'),
     };
@@ -676,6 +726,18 @@ final class _Fn extends Expr {
     }
     if (name == 'ln' && a is _Fn && a.name == 'exp') return a.argument;
     if (name == 'exp' && a is _Fn && a.name == 'ln') return a.argument;
+    // cosh is even and sinh, tanh are odd: cosh(−u) = cosh u, sinh(−u) = −sinh u.
+    if (a is _Neg) {
+      if (name == 'cosh') return _Fn(name, a.operand);
+      if (name == 'sinh' || name == 'tanh') return _Neg(_Fn(name, a.operand));
+    }
+    // Each inverse undoes its function for every real input.
+    if (a is _Fn &&
+        ((name == 'sinh' && a.name == 'asinh') ||
+            (name == 'asinh' && a.name == 'sinh') ||
+            (name == 'atanh' && a.name == 'tanh'))) {
+      return a.argument;
+    }
     return _Fn(name, a);
   }
 
@@ -837,7 +899,7 @@ class _Parser {
       case _TokenType.name:
         _pos++;
         if (_isOp('(')) {
-          final name = t.text == 'log' ? 'ln' : t.text;
+          final name = _aliases[t.text] ?? t.text;
           if (!_functions.contains(name)) {
             throw FormatException(
               'Unknown function "${t.text}" (write a*(b) for multiplication)',
@@ -850,7 +912,7 @@ class _Parser {
           _expect(')');
           return _Fn(name, argument);
         }
-        if (_functions.contains(t.text) || t.text == 'log') {
+        if (_functions.contains(t.text) || _aliases.containsKey(t.text)) {
           throw FormatException(
             'Function "${t.text}" needs parentheses',
             source,

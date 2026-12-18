@@ -16,6 +16,11 @@
 //   5. Finding coefficients with a plain loop, then with fourierSeries.
 //   6. A square wave: only odd harmonics, 4/(nπ), and the Gibbs overshoot.
 //   7. From samples to the DFT: the same recipe, with sums instead of ∫.
+//   8. Even and odd signals: symmetry says which coefficients are zero.
+//   9. Any period, any start, and non-repeating signals (the seam).
+//  10. Half-range cosine and sine series: mirror data known on [0, L].
+//  11. Harmonic analysis of a table of readings = the DFT.
+//  12. Exercise answers.
 import 'dart:math' as math;
 
 import 'package:dart_eng_math/dart_eng_math.dart';
@@ -209,7 +214,7 @@ void main() {
       peak = math.max(peak, s(i / 10000));
     }
     print(
-      '$harmonics harmonics: value at t=0.25 = ${fixed(s(0.25))}, '
+      '${'$harmonics harmonics:'.padRight(13)} value at t=0.25 = ${fixed(s(0.25))}, '
       'peak near the jump = ${fixed(peak)}',
     );
   }
@@ -240,4 +245,280 @@ void main() {
       'k=$k  a$k = ${fixed(ak, 3).padLeft(7)}  b$k = ${fixed(bk, 3).padLeft(7)}',
     );
   }
+
+  // ---------------------------------------------------------------------
+  // 8. EVEN AND ODD SIGNALS
+  //
+  // even: g(−t) = g(t)   (a mirror image about t = 0, like cos)
+  // odd:  g(−t) = −g(t)  (mirror AND flip upside down, like sin)
+  //
+  // even × odd is odd, and an odd function averages to 0 over a range
+  // centred on 0. So an even signal has every bₙ = 0 (cosine-only series)
+  // and an odd signal has every aₙ = 0, a₀ included (sine-only series).
+  // Any signal splits into even part (g(t)+g(−t))/2 plus odd part
+  // (g(t)−g(−t))/2: the cos terms come from the first, sin terms from the
+  // second.
+  // ---------------------------------------------------------------------
+  section('8. Even and odd signals: symmetry predicts the zeros');
+  // Position within the period, wrapped into [−½, ½) for a period of 1.
+  double centred(double t) => t - (t + 0.5).floorToDouble();
+  String symmetry(double Function(double t) g, double p) {
+    var even = true, odd = true;
+    for (var i = 1; i < 25; i++) {
+      final t = p * i / 50;
+      if ((g(-t) - g(t)).abs() > 1e-9) even = false;
+      if ((g(-t) + g(t)).abs() > 1e-9) odd = false;
+    }
+    return even ? 'even' : (odd ? 'odd' : 'neither');
+  }
+
+  String list(List<double> xs, [int digits = 4]) =>
+      '[${xs.map((x) => fixed(x, digits)).join(', ')}]';
+  final shapes = <(String, double Function(double), double)>[
+    ('triangle |t|', (t) => centred(t).abs(), 1),
+    ('sawtooth t  ', centred, 1),
+    ('square wave ', (t) => centred(t) >= 0 ? 1 : -1, 1),
+    ('traffic     ', traffic, period),
+  ];
+  for (final (name, g, p) in shapes) {
+    final s = fourierSeries(g, p, 3, start: -p / 2);
+    print(
+      '$name ${symmetry(g, p).padRight(7)} a = ${list(s.a)}  '
+      'b = ${list(s.b)}',
+    );
+  }
+  double evenPart(double t) => (traffic(t) + traffic(-t)) / 2;
+  double oddPart(double t) => (traffic(t) - traffic(-t)) / 2;
+  final evenSeries = fourierSeries(evenPart, period, 3);
+  final oddSeries = fourierSeries(oddPart, period, 3);
+  print(
+    'traffic even part: a0/2 = ${fixed(evenSeries.a0 / 2, 1)}, '
+    'a = ${list(evenSeries.a, 1)}, b = ${list(evenSeries.b, 1)}',
+  );
+  print(
+    'traffic odd part:  a0/2 = ${fixed(oddSeries.a0 / 2, 1)}, '
+    'a = ${list(oddSeries.a, 1)}, b = ${list(oddSeries.b, 1)}',
+  );
+
+  // ---------------------------------------------------------------------
+  // 9. ANY PERIOD, ANY START, AND SIGNALS THAT DON'T REPEAT
+  //
+  // The formulas only need ω = 2π/T and one full period, wherever it
+  // starts. A signal that does NOT repeat (10 s of memory growth, say) can
+  // still be given a series over its interval: the series quietly pretends
+  // the interval repeats forever. If the end value differs from the start
+  // value, that creates a jump (a seam), and with it 1/n decay and Gibbs.
+  // ---------------------------------------------------------------------
+  section('9. A non-repeating signal: pretend it repeats');
+  const window = 10.0; // seconds of data
+  double memory(double t) => 200 + 20 * t; // MB, growing steadily
+  double repeated(double t) =>
+      memory(t - window * (t / window).floorToDouble());
+  final fromZero = fourierSeries(repeated, window, 4);
+  final fromMinus5 = fourierSeries(repeated, window, 4, start: -5);
+  print('window [0, 10):  a0/2 = ${fixed(fromZero.a0 / 2, 2)}');
+  for (var n = 1; n <= 4; n++) {
+    print(
+      'n=$n  a$n = ${fixed(fromZero.a[n - 1], 2).padLeft(7)}  '
+      'b$n = ${fixed(fromZero.b[n - 1], 2).padLeft(7)}  '
+      '-200/(nπ) = ${fixed(-200 / (n * math.pi), 2).padLeft(7)}',
+    );
+  }
+  print(
+    'window [-5, 5): b1 = ${fixed(fromMinus5.b[0], 2)}  '
+    '(same signal, same period, same coefficients)',
+  );
+  final seam = fourierSeries(repeated, window, 49);
+  var seamPeak = 0.0;
+  for (var i = 1; i < 2000; i++) {
+    seamPeak = math.max(seamPeak, seam(9 + i / 2000));
+  }
+  print(
+    '49 harmonics: at t=2.5 series = ${fixed(seam(2.5), 2)} '
+    '(true ${fixed(memory(2.5), 2)})',
+  );
+  print(
+    '49 harmonics: at the seam t=0 series = ${fixed(seam(0), 2)} '
+    '(data jumps from 400 to 200)',
+  );
+  print(
+    '49 harmonics: peak just before the seam = ${fixed(seamPeak, 2)} '
+    '(true maximum 400)',
+  );
+
+  // ---------------------------------------------------------------------
+  // 10. HALF-RANGE SERIES: DATA ONLY ON [0, L]
+  //
+  // You choose what the "other half" [−L, 0] looks like:
+  //   even mirror -> cosine series  aₙ = (2/L)∫₀ᴸ f(x)cos(nπx/L) dx
+  //   odd mirror  -> sine series    bₙ = (2/L)∫₀ᴸ f(x)sin(nπx/L) dx
+  // Either way the period becomes 2L. The even mirror joins up with no
+  // jump, so its coefficients fall like 1/n² instead of 1/n. That is why
+  // JPEG and MP3 use the DCT (the sampled cosine series). The odd mirror is
+  // 0 at both ends, which suits a string pinned at x = 0 and x = L.
+  // ---------------------------------------------------------------------
+  section('10. Half-range series: mirror the data evenly or oddly');
+  const halfRange = 8;
+  final asIs = fourierSeries(memory, window, halfRange);
+  final cosine = halfRangeCosineSeries(memory, window, halfRange);
+  final sine = halfRangeSineSeries(memory, window, halfRange);
+  print('n   |repeat as is|  |cosine aₙ|  |sine bₙ|');
+  for (var n = 1; n <= halfRange; n++) {
+    print(
+      '$n   ${fixed(asIs.amplitudes[n - 1], 2).padLeft(12)}  '
+      '${fixed(cosine.a[n - 1].abs(), 2).padLeft(10)}  '
+      '${fixed(sine.b[n - 1].abs(), 2).padLeft(8)}',
+    );
+  }
+  double rmsError(FourierSeries s) {
+    var sum = 0.0;
+    const steps = 2000;
+    for (var i = 0; i < steps; i++) {
+      final x = (i + 0.5) * window / steps;
+      final e = s(x) - memory(x);
+      sum += e * e;
+    }
+    return math.sqrt(sum / steps);
+  }
+
+  for (final harmonics in [4, 16, 64]) {
+    print(
+      'RMS error on [0, 10] with $harmonics harmonics: '
+      'repeat ${fixed(rmsError(fourierSeries(memory, window, harmonics)), 2)}, '
+      'cosine ${fixed(rmsError(halfRangeCosineSeries(memory, window, harmonics)), 2)}, '
+      'sine ${fixed(rmsError(halfRangeSineSeries(memory, window, harmonics)), 2)}',
+    );
+  }
+  // A string of length 1 pulled up by 1 unit at its midpoint.
+  double pluck(double x) => x < 0.5 ? 2 * x : 2 * (1 - x);
+  final string = halfRangeSineSeries(pluck, 1, 5);
+  for (var n = 1; n <= 5; n++) {
+    final exact = 8 * math.sin(n * math.pi / 2) / (n * n * math.pi * math.pi);
+    print(
+      'plucked string n=$n  b$n = ${fixed(string.b[n - 1]).padLeft(7)}  '
+      '8·sin(nπ/2)/(nπ)² = ${fixed(exact).padLeft(7)}',
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // 11. HARMONIC ANALYSIS FROM A TABLE OF READINGS
+  //
+  // N readings y₀ … y_{N−1}, equally spaced over one period T, with the
+  // reading at t = T NOT repeated (it equals y₀). The trapezoid rule for
+  // aₙ = (2/T)∫ f·cos(nωt) dt then becomes a plain sum:
+  //   aₙ ≈ (2/N)·Σ yₖ·cos(2πnk/N),   bₙ ≈ (2/N)·Σ yₖ·sin(2πnk/N)
+  // which is exactly 2·Re(Xₙ)/N and −2·Im(Xₙ)/N from the DFT.
+  // ---------------------------------------------------------------------
+  section('11. Harmonic analysis of 12 readings');
+  // p95 latency (ms) of an API, read every 2 hours from midnight.
+  const readings = [118, 104, 97, 101, 126, 171, 214, 236, 229, 203, 172, 141];
+  final nReadings = readings.length;
+  var a1Sum = 0.0, b1Sum = 0.0;
+  for (var k = 0; k < nReadings; k++) {
+    a1Sum += readings[k] * math.cos(2 * math.pi * k / nReadings);
+    b1Sum += readings[k] * math.sin(2 * math.pi * k / nReadings);
+  }
+  print(
+    'plain sums: a1 = (2/N)Σ y·cos = ${fixed(2 * a1Sum / nReadings, 3)}, '
+    'b1 = (2/N)Σ y·sin = ${fixed(2 * b1Sum / nReadings, 3)}',
+  );
+  final table = harmonicAnalysis(readings, 3, period: 24);
+  print('harmonicAnalysis: a0/2 = ${fixed(table.a0 / 2, 3)}');
+  for (var n = 1; n <= 3; n++) {
+    print(
+      'n=$n  a$n = ${fixed(table.a[n - 1], 3).padLeft(8)}  '
+      'b$n = ${fixed(table.b[n - 1], 3).padLeft(8)}  '
+      'A$n = ${fixed(table.amplitudes[n - 1], 3).padLeft(7)}',
+    );
+  }
+  final phase1 = math.atan2(table.b[0], table.a[0]);
+  final peakHour = (phase1 / w) % period;
+  print('daily (n=1) wave peaks at ${fixed(peakHour, 2)} h');
+  final full = harmonicAnalysis(readings, nReadings ~/ 2, period: 24);
+  final x = dft(readings);
+  var maxDftDiff = (full.a0 - 2 * x[0].real / nReadings).abs();
+  for (var n = 1; n <= 5; n++) {
+    maxDftDiff = math.max(
+      maxDftDiff,
+      (full.a[n - 1] - 2 * x[n].real / nReadings).abs(),
+    );
+    maxDftDiff = math.max(
+      maxDftDiff,
+      (full.b[n - 1] + 2 * x[n].imaginary / nReadings).abs(),
+    );
+  }
+  print(
+    'max |harmonicAnalysis − DFT| over n = 0..5: '
+    '${maxDftDiff.toStringAsExponential(1)}',
+  );
+  var maxFit = 0.0;
+  for (var k = 0; k < nReadings; k++) {
+    maxFit = math.max(maxFit, (full(2.0 * k) - readings[k]).abs());
+  }
+  print(
+    'with all 6 harmonics the series hits every reading: '
+    'max error ${maxFit.toStringAsExponential(1)}',
+  );
+  final fromTable = harmonicAnalysis(samples, 4, period: period);
+  var maxFftDiff = 0.0;
+  for (var k = 1; k <= 4; k++) {
+    maxFftDiff = math.max(
+      maxFftDiff,
+      (fromTable.a[k - 1] - 2 * spectrum[k].real / nSamples).abs(),
+    );
+    maxFftDiff = math.max(
+      maxFftDiff,
+      (fromTable.b[k - 1] + 2 * spectrum[k].imaginary / nSamples).abs(),
+    );
+  }
+  print(
+    '64 traffic samples: max |harmonicAnalysis − fftReal| = '
+    '${maxFftDiff.toStringAsExponential(1)}',
+  );
+
+  // ---------------------------------------------------------------------
+  // 12. EXERCISE ANSWERS (doc/fourier-series.md, "Exercises")
+  // ---------------------------------------------------------------------
+  section('12. Exercise answers');
+  // Wrap t into [−1, 1) for signals with period 2.
+  double centred2(double t) => t - 2 * ((t + 1) / 2).floorToDouble();
+  double square2(double t) => math.pow(centred2(t), 2).toDouble();
+  double cubic(double t) => (math.pow(centred2(t), 3) - centred2(t)).toDouble();
+  final e1 = fourierSeries(square2, 2, 3, start: -1);
+  print(
+    'E1: t² is ${symmetry(square2, 2)}; a0/2 = ${fixed(e1.a0 / 2)}, '
+    'a = ${list(e1.a)}, max |bₙ| = '
+    '${fixed(e1.b.map((v) => v.abs()).reduce(math.max))}',
+  );
+  final e2 = fourierSeries(cubic, 2, 3, start: -1);
+  print(
+    'E2: t³ − t is ${symmetry(cubic, 2)}; max |aₙ| (a0 included) = '
+    '${fixed([e2.a0, ...e2.a].map((v) => v.abs()).reduce(math.max))}, '
+    'b = ${list(e2.b)}',
+  );
+  const mainsPeriod = 0.02;
+  print(
+    'E3: ω = 2π/T = ${fixed(2 * math.pi / mainsPeriod, 2)} rad/s, '
+    'f = ${fixed(1 / mainsPeriod, 1)} Hz, 3rd harmonic = '
+    '${fixed(3 / mainsPeriod, 1)} Hz (${fixed(3 * 2 * math.pi / mainsPeriod, 2)} rad/s)',
+  );
+  final e4 = halfRangeCosineSeries((x) => x, 2, 3);
+  print(
+    'E4: a0/2 = ${fixed(e4.a0 / 2)}, a = ${list(e4.a)}, '
+    '-8/π² = ${fixed(-8 / (math.pi * math.pi))}',
+  );
+  final e5 = halfRangeSineSeries((_) => 1, math.pi, 5);
+  print('E5: b = ${list(e5.b)}');
+  final e6 = harmonicAnalysis([4, 1, 0, 1], 2);
+  print('E6: a0/2 = ${fixed(e6.a0 / 2)}, a = ${list(e6.a)}, b = ${list(e6.b)}');
+  double ramp(double t) => t - t.floorToDouble();
+  final e7 = fourierSeries(ramp, 1, 49);
+  var e7Peak = 0.0;
+  for (var i = 1; i < 2000; i++) {
+    e7Peak = math.max(e7Peak, e7(0.9 + i / 20000));
+  }
+  print(
+    'E7: jump = ${fixed(ramp(0.999999) - ramp(0), 3)}, series at the seam = '
+    '${fixed(e7(0))}, peak before the seam = ${fixed(e7Peak)}',
+  );
 }

@@ -209,6 +209,20 @@ Expr? _integrate(Expr e, String v, int depth) {
             d,
           );
         }
+        // sinh²u = (cosh 2u − 1)/2, cosh²u = (cosh 2u + 1)/2
+        if (right is _Const &&
+            right.value == 2 &&
+            left is _Fn &&
+            (left.name == 'sinh' || left.name == 'cosh') &&
+            _linearSlope(left.argument, v) != null) {
+          final sign = left.name == 'sinh' ? -1.0 : 1.0;
+          final cosh2u = _Fn('cosh', _Mul(const _Const(2), left.argument));
+          return _integrate(
+            _Div(_Add(cosh2u, _Const(sign)), const _Const(2)),
+            v,
+            d,
+          );
+        }
         return null;
       }
       if (!_hasVar(left, v)) {
@@ -235,7 +249,25 @@ Expr? _fnAntiderivative(String name, Expr u) => switch (name) {
   'exp' => _Fn('exp', u),
   'ln' => _Sub(_Mul(u, _Fn('ln', u)), u),
   'sqrt' => _Mul(const _Const(2 / 3), _Pow(u, const _Const(1.5))),
+  'sinh' => _Fn('cosh', u),
+  'cosh' => _Fn('sinh', u),
   'tanh' => _Fn('ln', _Add(_Fn('exp', u), _Fn('exp', _Neg(u)))),
+  // By parts: ∫f⁻¹(u) du = u·f⁻¹(u) − ∫u·(f⁻¹)′(u) du
+  'asinh' => _Sub(
+    _Mul(u, _Fn('asinh', u)),
+    _Fn('sqrt', _Add(_Pow(u, const _Const(2)), const _Const(1))),
+  ),
+  'acosh' => _Sub(
+    _Mul(u, _Fn('acosh', u)),
+    _Fn('sqrt', _Sub(_Pow(u, const _Const(2)), const _Const(1))),
+  ),
+  'atanh' => _Add(
+    _Mul(u, _Fn('atanh', u)),
+    _Div(
+      _Fn('ln', _Fn('abs', _Sub(const _Const(1), _Pow(u, const _Const(2))))),
+      const _Const(2),
+    ),
+  ),
   'abs' => _Div(_Mul(u, _Fn('abs', u)), const _Const(2)),
   _ => null,
 };
@@ -264,7 +296,7 @@ Expr? _bySubstitution(Expr outer, Expr other, String v, int depth) {
 }
 
 /// Integration by parts with a polynomial factor P:
-/// tabular ∫P·g = P·G₁ − P'·G₂ + P''·G₃ − … for g = exp, sin, cos, aˣ;
+/// tabular ∫P·g = P·G₁ − P'·G₂ + P''·G₃ − … for g = exp, sin, cos, sinh, cosh, aˣ;
 /// and ∫P·ln(u) = P₁·ln u − ∫P₁·u'/u for linear u.
 Expr? _byParts(Expr polynomialPart, Expr other, String v, int depth) {
   final p = _toPolynomial(polynomialPart, v);
@@ -286,7 +318,13 @@ Expr? _byParts(Expr polynomialPart, Expr other, String v, int depth) {
   }
 
   final repeatable = switch (other) {
-    _Fn(:final name) => const {'exp', 'sin', 'cos'}.contains(name),
+    _Fn(:final name) => const {
+      'exp',
+      'sin',
+      'cos',
+      'sinh',
+      'cosh',
+    }.contains(name),
     _Pow(:final left) => !_hasVar(left, v),
     _ => false,
   };

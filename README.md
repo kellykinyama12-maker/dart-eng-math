@@ -53,6 +53,14 @@ void main() {
 | Markov chains | n-step distribution, stationary distribution, hitting times | [markov-chains](doc/markov-chains.md) |
 | Codes | CRC-32, Luhn, parity, Hamming(7,4) | [codes](doc/codes.md) |
 | Interpolation | `lerp`, Bézier, CSS `cubic-bezier`, Lagrange, cubic splines | [interpolation](doc/interpolation.md) |
+| Statistical inference | `oneSampleTTest`, `welchTTest`, `meanConfidenceInterval`, `chiSquareGoodnessOfFit`, `chiSquareIndependence`, `permutationTest`, `twoProportionZTest` | [statistical-inference](doc/statistical-inference.md) |
+| Multivariable calculus | `partialDerivative`, `numericalHessian`, `classifyStationaryPoint` (min/max/saddle), `totalDifferential`, `tripleIntegral` | [multivariable-calculus](doc/multivariable-calculus.md) |
+| Integration applications | `meanValue`, `rmsValue`, `areaBetween`, `volumeOfRevolution`, `centroidOfRegion`, `polygonArea`, `polygonCentroid` | [integration-applications](doc/integration-applications.md) |
+| 3D vectors | `Vector3` (dot, cross, normalise, project), `tripleProduct`, `closestPointOnLine`, `rayPlaneIntersection`, `orientation2D` | [vectors-3d](doc/vectors-3d.md) |
+| Series solutions | `besselJ`, `besselJZeros`, `legendreP`, `legendreRoots`, `gammaFunction`, `seriesSolutionCoefficients` | [series-solutions](doc/series-solutions.md) |
+| Fourier extras | `halfRangeCosineSeries`, `halfRangeSineSeries`, `harmonicAnalysis` | [fourier-series](doc/fourier-series.md) |
+| Algebra tools | `toBase`, `fromBase`, `fractionToBase`, `dividePolynomial`, `signChart`, `cramer` | [algebra-toolkit](doc/algebra-toolkit.md) |
+| Heaviside | `heaviside`, `laplaceOfDelayed` (delayed inputs, e^(−as)F(s)) | [laplace-transform](doc/laplace-transform.md) |
 
 Start with the **[step-by-step study path](doc/study-path.md)**, the
 **[docs index](doc/README.md)**, the
@@ -92,6 +100,18 @@ dart run bin/limits_intuition.dart       # limits from scratch: converging loops
 dart run bin/linear_algebra_intuition.dart # vectors, matrices, solving, eigenvectors from scratch
 dart run bin/statistics_intuition.dart   # statistics symbols explained by simulation
 dart run bin/modular_intuition.dart      # modular arithmetic and RSA, step by step
+dart run bin/algebra_toolkit_intuition.dart # inequalities, division, partial fractions, bases
+dart run bin/logs_intuition.dart         # logarithms, exponentials and progressions
+dart run bin/trigonometry_intuition.dart # Pythagoras → atan2 → waves → identities
+dart run bin/hyperbolic_intuition.dart   # cosh, sinh, tanh and the catenary
+dart run bin/vectors_intuition.dart      # vectors: arrows, dot/cross, rays and planes
+dart run bin/derivative_rules_intuition.dart # where every derivative rule comes from
+dart run bin/integration_applications_intuition.dart # RMS, volumes, centroids, techniques
+dart run bin/multivariable_intuition.dart # partials, gradient, saddles, double/triple integrals
+dart run bin/differential_equations_intuition.dart # ODEs: cooling, Euler vs RK4, springs
+dart run bin/series_solutions_intuition.dart # power-series solutions, Bessel, Legendre
+dart run bin/pdes_intuition.dart         # heat, wave and Laplace equations on a grid
+dart run bin/inference_intuition.dart    # A/B tests, t-tests, chi-square, permutation tests
 dart run bin/power_series_intuition.dart # where power series come from, step by step
 dart run bin/integration_intuition.dart  # integration as running totals, step by step
 dart run bin/fundamental_theorem_intuition.dart # speedometer vs odometer: the fundamental theorem

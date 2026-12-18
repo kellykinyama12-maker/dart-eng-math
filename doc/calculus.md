@@ -102,7 +102,9 @@ primary := number | name | fn '(' expr ')' | '(' expr ')'
 
 It supports implicit multiplication (`2x`, `3(x + 1)`), `**` as an alias for
 `^`, the constants `pi` and `e`, and the functions sin, cos, tan, exp, ln
-(or log), sqrt, tanh and abs. `toString()` prints with minimal parentheses,
+(or log), sqrt, abs, and the hyperbolic functions sinh, cosh, tanh, asinh,
+acosh and atanh (also written arsinh/arcsinh etc.; see
+[hyperbolic-functions.md](hyperbolic-functions.md)). `toString()` prints with minimal parentheses,
 and its output always parses back to the same value. The tests check this.
 
 ### Compiling expressions

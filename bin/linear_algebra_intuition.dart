@@ -19,7 +19,7 @@
 //   8. Identity and transpose.
 //   9. Ax = b: a system of equations, solved by elimination.
 //  10. The inverse, and why you solve instead.
-//  11. The determinant: how much area gets scaled.
+//  11. The determinant: how much area gets scaled. Cramer's rule.
 //  12. Eigenvectors: directions that only stretch. Power iteration,
 //      Markov steady state and PageRank.
 import 'dart:math' as math;
@@ -391,6 +391,45 @@ void main() {
     flat.solve([1, 1]);
   } on StateError catch (e) {
     print('solve([1, 1]) → StateError: ${e.message}');
+  }
+
+  // CRAMER'S RULE: Ax = b FROM AREAS
+  //
+  // b = c·(column 1) + m·(column 2). Swap column 1 for b: the parallelogram
+  // spanned by b and column 2 has c times the area of the original one
+  // (the m·column-2 part is a shear along column 2, which keeps area). So
+  // c = det(A with column 1 replaced by b) / det(A). Same for m.
+  final detA = m.determinant();
+  final detC = Matrix.fromRows([
+    [8, 1],
+    [9, 3],
+  ]).determinant();
+  final detM = Matrix.fromRows([
+    [2, 8],
+    [1, 9],
+  ]).determinant();
+  print(
+    'Cramer, café orders: det A = ${fixed(detA, 2)}   '
+    'det [b | col 2] = ${fixed(detC, 2)}   det [col 1 | b] = ${fixed(detM, 2)}',
+  );
+  print(
+    '  c = ${fixed(detC, 2)} / ${fixed(detA, 2)} = ${fixed(detC / detA, 2)}'
+    '   m = ${fixed(detM, 2)} / ${fixed(detA, 2)} = ${fixed(detM / detA, 2)}',
+  );
+  final viaCramer = cramer(orders.toRows(), totals);
+  print('  cramer(three orders) = ${vec(viaCramer)}   (same as solve)');
+  print('  rough cost in multiplications:');
+  print('     n   Cramer by cofactors   elimination');
+  for (final size in [2, 3, 5, 10]) {
+    var factorial = 1;
+    for (var k = 2; k <= size; k++) {
+      factorial *= k;
+    }
+    print(
+      '  ${size.toString().padLeft(4)}   '
+      '${((size + 1) * factorial).toString().padLeft(19)}   '
+      '${(size * size * size / 3).round().toString().padLeft(11)}',
+    );
   }
 
   // ---------------------------------------------------------------------
